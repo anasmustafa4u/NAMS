@@ -1,0 +1,39 @@
+# ==============================================================================
+# NAMS — Git Ignore Rules
+# ==============================================================================
+
+# ---- CRITICAL: Never commit credentials ----
+.env
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# ---- Virtual Environment ----
+venv/
+.venv/
+env/
+ENV/
+
+# ---- Logs (can contain sensitive device output) ----
+logs/*.log
+
+# ---- IDE / Editor ----
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ---- Test artifacts ----
+.pytest_cache/
+htmlcov/
+.coverage

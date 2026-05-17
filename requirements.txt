@@ -1,0 +1,44 @@
+# ==============================================================================
+# Network Automation & Monitoring System (NAMS)
+# Stage 1 — Core SSH Connectivity Dependencies
+# ==============================================================================
+
+# Netmiko: High-level SSH library built specifically for network devices.
+# Abstracts vendor-specific quirks (Cisco IOS, NX-OS, Juniper, etc.)
+# Preferred over raw Paramiko because it handles timing, prompts, and
+# enable mode automatically.
+netmiko==4.4.0
+
+# Paramiko: The underlying SSH protocol library Netmiko depends on.
+# Listed explicitly to pin the version for reproducibility.
+paramiko==3.5.0
+
+# python-dotenv: Loads environment variables from a .env file into os.environ.
+# Keeps credentials OUT of source code — critical for security and
+# prevents accidental exposure when pushing to GitHub.
+python-dotenv==1.0.1
+
+# Rich: Beautiful terminal output formatting with colors, tables, panels, etc.
+# Makes CLI tools look professional and output easy to read — important
+# for demos and resume projects.
+rich==13.9.4
+
+# Tabulate: Formats data into clean ASCII/unicode tables.
+# Used as a lightweight alternative for simple tabular output.
+tabulate==0.9.0
+
+# Loguru: Drop-in replacement for Python's logging module.
+# Provides structured, colored, leveled logs with zero boilerplate.
+loguru==0.7.3
+
+# PyYAML: Parses YAML config files for device inventories.
+# Stage 2 will load device lists from YAML — pinned now for consistency.
+PyYAML==6.0.2
+
+# cryptography: Required by Paramiko for key-based authentication.
+# Handles RSA/ECDSA host keys and client private keys.
+cryptography==44.0.2
+
+# pytest: Industry-standard Python testing framework.
+# Run with: python -m pytest tests/ -v
+pytest==8.3.5

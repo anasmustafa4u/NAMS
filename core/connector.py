@@ -1,0 +1,323 @@
+"""
+core/connector.py
+=================
+SSH connection manager for Cisco network devices using Netmiko.
+
+Networking Concepts Explained
+------------------------------
+SSH (Secure Shell, RFC 4251):
+  - An encrypted protocol that replaces Telnet for remote device management.
+  - Uses asymmetric cryptography for host verification, then symmetric keys
+    for the session.
+  - Port 22 by default on Cisco devices.
+
+Cisco IOS CLI Modes:
+  - User EXEC (>)      → Read-only, very limited commands
+  - Privileged EXEC (#) → Full show commands, diagnosis (reached via `enable`)
+  - Global Config (config)# → Configuration mode
+
+Why Netmiko?
+  - Raw SSH (Paramiko) sends keystrokes and reads raw bytes — you must
+    handle device-specific prompts, timing, and paging yourself.
+  - Netmiko abstracts all of that: it knows Cisco's prompts, automatically
+    handles `enable`, sends `terminal length 0` (disables paging), and
+    waits for the correct prompt before returning output.
+
+Architecture — Context Manager Pattern:
+  - We implement __enter__ / __exit__ so callers can use `with` blocks.
+  - This GUARANTEES the SSH connection is closed even if an exception occurs.
+  - This is the same pattern as Python's built-in `open()` for files.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Optional
+
+from netmiko import ConnectHandler
+from netmiko.exceptions import (
+    AuthenticationException,
+    NetmikoTimeoutException,
+    NetmikoAuthenticationException,
+)
+from paramiko.ssh_exception import SSHException
+
+from core.logger import log
+from config import settings
+
+
+# ---------------------------------------------------------------------------
+# DeviceProfile — Structured device credential container
+# ---------------------------------------------------------------------------
+
+@dataclass
+class DeviceProfile:
+    """
+    Immutable data container for a single network device's connection details.
+
+    Using a dataclass instead of a plain dict provides:
+      - Type hints (IDE autocomplete, mypy checking)
+      - Clear documentation of required fields
+      - Automatic __repr__ for debugging (but we override to hide passwords)
+    """
+
+    host: str
+    username: str
+    password: str
+    device_type: str = "cisco_ios"
+    port: int = 22
+    secret: str = ""         # Enable/secret password
+    timeout: int = 30        # Connection timeout (seconds)
+    session_log: Optional[str] = None  # Optional: log all SSH I/O to a file
+
+    def __repr__(self) -> str:
+        """Never expose passwords in logs or debug output."""
+        return (
+            f"DeviceProfile(host={self.host!r}, user={self.username!r}, "
+            f"device_type={self.device_type!r}, port={self.port})"
+        )
+
+    def to_netmiko_dict(self) -> dict:
+        """
+        Convert this profile to the dictionary format Netmiko expects.
+
+        Netmiko's ConnectHandler accepts keyword arguments matching Cisco
+        SSH parameters. We map our clean dataclass fields to that format.
+        """
+        params = {
+            "device_type":  self.device_type,
+            "host":         self.host,
+            "username":     self.username,
+            "password":     self.password,
+            "port":         self.port,
+            "timeout":      self.timeout,
+            # `secret` is the enable password — used to enter privileged mode
+            "secret":       self.secret,
+            # `global_delay_factor` multiplies all internal timing delays.
+            # 1 = normal, 2 = for slow/laggy devices. Good for GNS3/Packet Tracer.
+            "global_delay_factor": 2,
+            # Disable host key checking in lab environments.
+            # In production, REMOVE this and use known_hosts verification.
+            "conn_timeout": self.timeout,
+        }
+        # Only add session log if specified (useful for deep debugging)
+        if self.session_log:
+            params["session_log"] = self.session_log
+        return params
+
+
+# ---------------------------------------------------------------------------
+# DeviceConnector — SSH session lifecycle manager
+# ---------------------------------------------------------------------------
+
+class DeviceConnector:
+    """
+    Manages the full lifecycle of an SSH session to a network device.
+
+    Usage (context manager — recommended):
+    ----------------------------------------
+        with DeviceConnector(profile) as conn:
+            output = conn.send_command("show ip interface brief")
+
+    Usage (manual — use only if you need fine-grained control):
+    ----------------------------------------
+        conn = DeviceConnector(profile)
+        conn.connect()
+        output = conn.send_command("show ip interface brief")
+        conn.disconnect()
+    """
+
+    def __init__(self, profile: DeviceProfile) -> None:
+        self.profile = profile
+        self._connection: Optional[ConnectHandler] = None   # Netmiko handle
+        self._is_connected: bool = False
+
+    # ------------------------------------------------------------------
+    # Context Manager Protocol
+    # ------------------------------------------------------------------
+
+    def __enter__(self) -> "DeviceConnector":
+        """Called when entering a `with` block — establishes SSH connection."""
+        self.connect()
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> bool:
+        """
+        Called when leaving a `with` block (even on exception).
+        Always disconnect cleanly.
+        Return False = don't suppress any exceptions (let them propagate).
+        """
+        self.disconnect()
+        return False  # Do not suppress exceptions
+
+    # ------------------------------------------------------------------
+    # Connection Management
+    # ------------------------------------------------------------------
+
+    def connect(self) -> None:
+        """
+        Establish SSH session to the device.
+
+        Raises:
+            AuthenticationException  → Wrong username/password or secret
+            NetmikoTimeoutException  → Device unreachable or slow
+            SSHException             → SSH protocol-level failure
+            Exception                → Any other unexpected error
+        """
+        log.info(f"Attempting SSH connection → {self.profile}")
+
+        try:
+            # ConnectHandler is Netmiko's main entry point.
+            # It performs the full SSH handshake, logs in, enters enable
+            # mode (if secret is set), and sends `terminal length 0`
+            # to prevent IOS from paginating long outputs.
+            self._connection = ConnectHandler(**self.profile.to_netmiko_dict())
+
+            # Enter privileged EXEC mode if a secret/enable password is set.
+            # In privileged mode (prompt ends with #) you can run all show
+            # commands. Without it, you're stuck at user mode (prompt: >).
+            if self.profile.secret:
+                log.debug("Entering privileged EXEC mode (enable)...")
+                self._connection.enable()
+
+            self._is_connected = True
+            prompt = self._connection.find_prompt()
+            log.info(
+                f"✓ Connected to {self.profile.host} | "
+                f"Prompt: {prompt!r} | "
+                f"Device type: {self.profile.device_type}"
+            )
+
+        except AuthenticationException as exc:
+            # Authentication failed — wrong credentials or AAA server rejected
+            log.error(
+                f"Authentication FAILED for {self.profile.host}. "
+                f"Check username/password/secret in .env → {exc}"
+            )
+            raise
+
+        except NetmikoTimeoutException as exc:
+            # TCP connection timed out — device unreachable or firewall blocking
+            log.error(
+                f"Connection TIMEOUT to {self.profile.host}:{self.profile.port}. "
+                f"Verify: (1) device is powered on, (2) IP is correct, "
+                f"(3) SSH is enabled on device → {exc}"
+            )
+            raise
+
+        except SSHException as exc:
+            # SSH protocol error — often means SSH is disabled on the device
+            # Fix: `ip ssh version 2` on the Cisco device
+            log.error(
+                f"SSH protocol error on {self.profile.host}. "
+                f"Ensure SSH is configured: `crypto key generate rsa` "
+                f"and `ip ssh version 2` → {exc}"
+            )
+            raise
+
+        except Exception as exc:
+            # Catch-all for unexpected failures — log with full traceback
+            log.exception(f"Unexpected error connecting to {self.profile.host}: {exc}")
+            raise
+
+    def disconnect(self) -> None:
+        """
+        Cleanly close the SSH session and free resources.
+        Safe to call multiple times (idempotent).
+        """
+        if self._connection and self._is_connected:
+            try:
+                self._connection.disconnect()
+                self._is_connected = False
+                log.info(f"SSH session closed for {self.profile.host}")
+            except Exception as exc:
+                # Disconnect rarely fails, but log it if it does
+                log.warning(f"Error during disconnect from {self.profile.host}: {exc}")
+
+    # ------------------------------------------------------------------
+    # Command Execution
+    # ------------------------------------------------------------------
+
+    def send_command(self, command: str, expect_string: Optional[str] = None) -> str:
+        """
+        Send a single show/exec command and return the device output.
+
+        Args:
+            command       : The IOS command string (e.g., "show ip interface brief")
+            expect_string : Optional regex for a custom end-of-output marker.
+                            Netmiko waits for the device prompt by default.
+
+        Returns:
+            Raw string output from the device (without the command echo or prompt)
+
+        Raises:
+            RuntimeError             → Called before connect()
+            NetmikoTimeoutException  → Device didn't respond within cmd_timeout
+        """
+        if not self._is_connected or not self._connection:
+            raise RuntimeError(
+                "send_command() called before connect(). "
+                "Use 'with DeviceConnector(profile) as conn:' pattern."
+            )
+
+        log.debug(f"→ Sending command: '{command}' to {self.profile.host}")
+
+        try:
+            # send_command() sends the command and blocks until it sees
+            # the device prompt (or expect_string) in the returned text.
+            # It automatically strips the command echo and trailing prompt.
+            output = self._connection.send_command(
+                command_string=command,
+                expect_string=expect_string,
+                read_timeout=float(settings.CMD_TIMEOUT),
+            )
+            log.debug(f"← Received {len(output)} chars from {self.profile.host}")
+            return output
+
+        except NetmikoTimeoutException as exc:
+            log.error(
+                f"Command '{command}' timed out on {self.profile.host}. "
+                f"Try increasing CMD_TIMEOUT in .env → {exc}"
+            )
+            raise
+
+        except Exception as exc:
+            log.exception(f"Error executing '{command}' on {self.profile.host}: {exc}")
+            raise
+
+    # ------------------------------------------------------------------
+    # Convenience Properties
+    # ------------------------------------------------------------------
+
+    @property
+    def is_connected(self) -> bool:
+        """True if an active SSH session exists."""
+        return self._is_connected
+
+    @property
+    def hostname(self) -> str:
+        """Device IP/hostname from the profile."""
+        return self.profile.host
+
+
+# ---------------------------------------------------------------------------
+# Factory function — creates a DeviceProfile from environment variables
+# ---------------------------------------------------------------------------
+
+def create_profile_from_env() -> DeviceProfile:
+    """
+    Build a DeviceProfile by reading all values from environment variables
+    (loaded via config/settings.py from .env).
+
+    This keeps main.py clean — it just calls this function and gets a ready
+    profile without caring about WHERE the values come from.
+    """
+    return DeviceProfile(
+        host=settings.DEVICE_HOST,
+        port=settings.DEVICE_PORT,
+        username=settings.DEVICE_USERNAME,
+        password=settings.DEVICE_PASSWORD,
+        secret=settings.DEVICE_SECRET,
+        device_type=settings.DEVICE_TYPE,
+        timeout=settings.SSH_TIMEOUT,
+    )

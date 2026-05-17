@@ -1,0 +1,7 @@
+[tool.pytest.ini_options]
+# Tell pytest where to find tests
+testpaths = ["tests"]
+# Show verbose output with test names
+addopts = "-v --tb=short"
+# Show print() statements during tests
+log_cli = true

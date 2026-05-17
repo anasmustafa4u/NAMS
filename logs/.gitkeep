@@ -1,0 +1,4 @@
+# logs/.gitkeep
+# This file keeps the logs/ directory tracked by Git while keeping
+# the actual .log files ignored (see .gitignore).
+# When someone clones the repo, the logs/ directory exists and ready to use.
