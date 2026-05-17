@@ -1,0 +1,6 @@
+# backups/.gitkeep
+# Keeps the backups/ directory tracked by Git.
+# Actual backup files are excluded via .gitignore:
+#   backups/**/*.txt
+#   backups/**/*.json
+# The .last_checksum sidecar files are also excluded for security.

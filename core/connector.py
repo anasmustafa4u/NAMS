@@ -119,8 +119,49 @@ def _get_mock_output(command: str, host: str) -> str:
     elif "show version" in cmd_lower:
         return _show_version
 
+    elif "running-config" in cmd_lower or "running config" in cmd_lower:
+        # Realistic mock running-config. MUST contain '!' markers so the
+        # backup validator recognises this as a real Cisco configuration.
+        return (
+            "!\n"
+            "! Last configuration change at 22:00:01 UTC Sun May 17 2026\n"
+            "! NVRAM config last updated at 21:55:00 UTC Sun May 17 2026\n"
+            "!\n"
+            f"version 17.9\n"
+            "service timestamps debug datetime msec\n"
+            "service timestamps log datetime msec\n"
+            "service password-encryption\n"
+            "!\n"
+            f"hostname NAMS-{host}\n"
+            "!\n"
+            "ip domain-name nams.local\n"
+            "!\n"
+            "username cisco privilege 15 password 7 0822455D0A16\n"
+            "!\n"
+            "ip ssh version 2\n"
+            "ip ssh time-out 60\n"
+            "!\n"
+            "interface GigabitEthernet0/0\n"
+            " ip address 192.168.1.1 255.255.255.0\n"
+            " no shutdown\n"
+            "!\n"
+            "interface Loopback0\n"
+            " ip address 1.1.1.1 255.255.255.255\n"
+            "!\n"
+            "router ospf 1\n"
+            " router-id 1.1.1.1\n"
+            " network 192.168.1.0 0.0.0.255 area 0\n"
+            "!\n"
+            "line vty 0 4\n"
+            " login local\n"
+            " transport input ssh\n"
+            "!\n"
+            "end\n"
+        )
+
     else:
         return f"% Mock: No output defined for '{command}'\n"
+
 
 
 # ---------------------------------------------------------------------------

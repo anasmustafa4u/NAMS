@@ -36,6 +36,13 @@ outputs/**/*.json
 test_route_views.py
 mock_cisco_server.py
 
+# ---- Backup files (contain real device running-configs — NEVER commit) ----
+backups/**/*.txt
+backups/**/*.json
+backups/**/.last_checksum
+!backups/.gitkeep
+
+
 # ---- IDE / Editor ----
 .vscode/
 .idea/
