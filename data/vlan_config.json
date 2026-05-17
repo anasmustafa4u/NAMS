@@ -1,0 +1,23 @@
+{
+  "_comment": "NAMS VLAN Configuration — Stage 4.",
+  "vlans": [
+    {"id": 10, "name": "MANAGEMENT", "description": "Network device management — SSH, SNMP, NTP"},
+    {"id": 20, "name": "USERS",      "description": "End-user workstations — segmented from servers"},
+    {"id": 30, "name": "SERVERS",    "description": "Application and database servers"},
+    {"id": 40, "name": "VOICE",      "description": "VoIP phones — QoS priority traffic"},
+    {"id": 99, "name": "NATIVE",     "description": "Native VLAN for 802.1Q trunks — never VLAN 1"}
+  ],
+  "switches": [
+    {
+      "device_id": "SW1",
+      "description": "Access layer switch — Floor 1",
+      "ports": [
+        {"interface": "GigabitEthernet0/1", "mode": "access", "vlan": 20, "description": "PC-FLOOR1-01 user workstation"},
+        {"interface": "GigabitEthernet0/2", "mode": "access", "vlan": 30, "description": "SRV-APP-01 application server"},
+        {"interface": "GigabitEthernet0/3", "mode": "access", "vlan": 40, "description": "PHONE-FLOOR1-01 VoIP phone"},
+        {"interface": "GigabitEthernet0/4", "mode": "access", "vlan": 10, "description": "MGMT-SWITCH-01 management workstation"},
+        {"interface": "GigabitEthernet0/5", "mode": "trunk",  "allowed_vlans": [10, 20, 30, 40, 99], "native_vlan": 99, "description": "UPLINK to Core-SW1 Gi1/0/1"}
+      ]
+    }
+  ]
+}

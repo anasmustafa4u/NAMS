@@ -159,8 +159,28 @@ def _get_mock_output(command: str, host: str) -> str:
             "end\n"
         )
 
+    elif "vlan brief" in cmd_lower or "vlan br" in cmd_lower:
+        # Mock output for `show vlan brief`.
+        # Reflects the VLANs defined in vlan_config.json (10, 20, 30, 40, 99).
+        # Format matches real Cisco IOS output exactly — fixed-width columns.
+        return (
+            "VLAN Name                             Status    Ports\n"
+            "---- -------------------------------- --------- -------------------------------\n"
+            "1    default                          active    Gi0/0\n"
+            "10   MANAGEMENT                       active    \n"
+            "20   USERS                            active    Gi0/1\n"
+            "30   SERVERS                          active    Gi0/2\n"
+            "40   VOICE                            active    \n"
+            "99   NATIVE                           active    \n"
+            "1002 fddi-default                     act/unsup \n"
+            "1003 token-ring-default               act/unsup \n"
+            "1004 fddinet-default                  act/unsup \n"
+            "1005 trnet-default                    act/unsup \n"
+        )
+
     else:
         return f"% Mock: No output defined for '{command}'\n"
+
 
 
 
@@ -414,8 +434,101 @@ class DeviceConnector:
             raise
 
     # ------------------------------------------------------------------
+    # Configuration Execution — WRITE OPERATIONS
+    # ------------------------------------------------------------------
+
+    def send_config_set(
+        self,
+        config_commands: list,
+        save_config: bool = False,
+    ) -> str:
+        """
+        Send configuration commands to the device in config-terminal mode.
+
+        Critical difference from send_command():
+        -----------------------------------------
+        send_command()    → EXEC mode   → read-only (show, ping, traceroute)
+        send_config_set() → CONFIG mode → write operations (changes running-config)
+
+        Netmiko's send_config_set() automatically:
+          1. Enters global config mode: `configure terminal`
+          2. Sends each command in the list sequentially
+          3. Exits config mode: `end`
+
+        This means your command list should NOT include 'configure terminal'
+        or 'end' — Netmiko handles those for you.
+
+        Why this matters for safety:
+        ------------------------------
+        Unlike send_command(), mistakes here CHANGE THE DEVICE STATE.
+        Always use dry_run=True in VlanManager when testing to see the
+        command list without actually sending it.
+
+        Args:
+            config_commands : Ordered list of IOS configuration commands.
+                              Example: ["vlan 10", " name MANAGEMENT",
+                                        "interface Gi0/1", " switchport mode access"]
+            save_config     : If True, runs `write memory` after applying.
+                              Writes running-config to startup-config (NVRAM).
+                              Without this, config is lost on reboot.
+
+        Returns:
+            String output from the device (echoed commands + any IOS messages).
+
+        Raises:
+            RuntimeError             → Called before connect()
+            NetmikoTimeoutException  → Device unresponsive during config push
+        """
+        if not self._is_connected:
+            raise RuntimeError(
+                "send_config_set() called before connect(). "
+                "Use 'with DeviceConnector(profile) as conn:' pattern."
+            )
+
+        if os.getenv("MOCK_ROUTER", "").lower() == "true":
+            log.info(
+                f"→ [MOCK] Would apply {len(config_commands)} config commands "
+                f"to {self.profile.host}"
+            )
+            for cmd in config_commands:
+                log.debug(f"  [MOCK CONFIG] {cmd}")
+
+            result = (
+                f"[MOCK] configure terminal\n"
+                + "\n".join(f"[MOCK] {cmd}" for cmd in config_commands)
+                + "\n[MOCK] end\n"
+                + f"[MOCK] Applied {len(config_commands)} commands successfully."
+            )
+            if save_config:
+                result += "\n[MOCK] write memory\n[MOCK] Building configuration...\n[OK]"
+            return result
+
+        log.debug(
+            f"→ Sending {len(config_commands)} config commands "
+            f"to {self.profile.host}"
+        )
+
+        # send_config_set() enters conf-t, sends all commands, then exits.
+        # It returns the combined output from all command echoes.
+        output = self._connection.send_config_set(config_commands)
+
+        if save_config:
+            # save_config() runs `write memory` / `copy run start` automatically,
+            # choosing the right command based on the device_type.
+            save_output = self._connection.save_config()
+            log.info(f"✓ Configuration saved to NVRAM on {self.profile.host}")
+            output += f"\n{save_output}"
+
+        log.debug(
+            f"← Config push complete on {self.profile.host} "
+            f"({len(output)} chars returned)"
+        )
+        return output
+
+    # ------------------------------------------------------------------
     # Convenience Properties
     # ------------------------------------------------------------------
+
 
     @property
     def is_connected(self) -> bool:
