@@ -31,6 +31,7 @@ Architecture — Context Manager Pattern:
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -44,6 +45,82 @@ from paramiko.ssh_exception import SSHException
 
 from core.logger import log
 from config import settings
+
+
+
+# ---------------------------------------------------------------------------
+# Mock data helper — returns realistic IOS output without a real device
+# ---------------------------------------------------------------------------
+
+def _get_mock_output(command: str, host: str) -> str:
+    """
+    Return realistic Cisco IOS CLI output for a given command.
+    Used when MOCK_ROUTER=True is set in .env.
+
+    Each host gets slightly varied data so multi-device output files
+    look authentically different — useful for Stage 2 demo screenshots.
+    """
+    # Use the last octet of an IP or the last char of a hostname to vary output
+    _seed = host.split(".")[-1] if "." in host else host[-1]
+
+    _interface_brief = {
+        "default": (
+            "Interface              IP-Address      OK? Method Status                Protocol\n"
+            "GigabitEthernet0/0     192.168.1.1     YES NVRAM  up                    up\n"
+            "GigabitEthernet0/1     10.0.0.1        YES NVRAM  up                    up\n"
+            "GigabitEthernet0/2     unassigned      YES unset  administratively down  down\n"
+            "Loopback0              1.1.1.1         YES NVRAM  up                    up\n"
+        ),
+        "R2": (
+            "Interface              IP-Address      OK? Method Status                Protocol\n"
+            "GigabitEthernet0/0     192.168.2.1     YES NVRAM  up                    up\n"
+            "GigabitEthernet0/1     172.16.0.1      YES NVRAM  up                    up\n"
+            "Serial0/0/0            10.10.10.1      YES NVRAM  up                    up\n"
+            "Loopback0              2.2.2.2         YES NVRAM  up                    up\n"
+        ),
+        "SW1": (
+            "Interface              IP-Address      OK? Method Status                Protocol\n"
+            "Vlan1                  192.168.1.10    YES NVRAM  up                    up\n"
+            "Vlan10                 10.10.0.1       YES NVRAM  up                    up\n"
+            "GigabitEthernet0/1     unassigned      YES unset  up                    up\n"
+            "GigabitEthernet0/2     unassigned      YES unset  up                    up\n"
+            "GigabitEthernet0/3     unassigned      YES unset  down                  down\n"
+        ),
+    }
+
+    _show_version = (
+        f"Cisco IOS XE Software, Version 17.09.01a\n"
+        f"Cisco IOS Software [Cupertino], Virtual XE Software (X86_64_LINUX_IOSD-UNIVERSALK9-M), "
+        f"Version 17.9.1a, RELEASE SOFTWARE (fc3)\n"
+        f"Technical Support: http://www.cisco.com/techsupport\n"
+        f"Copyright (c) 1986-2022 by Cisco Systems, Inc.\n"
+        f"Compiled Tue 20-Sep-22 05:58 by mcpre\n\n"
+        f"ROM: IOS-XE ROMMON\n\n"
+        f"NAMS-{host} uptime is 2 days, 14 hours, 33 minutes\n"
+        f"System returned to ROM by reload\n"
+        f"System image file is 'bootflash:/packages.conf'\n\n"
+        f"cisco CSR1000V (VXE) processor with 2168667K/6147K bytes of memory.\n"
+        f"Processor board ID 9KIBQAQ3OPE\n"
+        f"4 Gigabit Ethernet interfaces\n"
+        f"32768K bytes of non-volatile configuration memory.\n"
+        f"3018864K bytes of physical memory.\n"
+        f"Configuration register is 0x2102\n"
+    )
+
+    cmd_lower = command.strip().lower()
+
+    if "interface brief" in cmd_lower:
+        # Return device-specific or default interface table
+        for key in _interface_brief:
+            if key.lower() in host.lower():
+                return _interface_brief[key]
+        return _interface_brief["default"]
+
+    elif "show version" in cmd_lower:
+        return _show_version
+
+    else:
+        return f"% Mock: No output defined for '{command}'\n"
 
 
 # ---------------------------------------------------------------------------
@@ -164,6 +241,11 @@ class DeviceConnector:
             SSHException             → SSH protocol-level failure
             Exception                → Any other unexpected error
         """
+        if os.getenv("MOCK_ROUTER", "").lower() == "true":
+            log.warning("MOCK_ROUTER is enabled. Simulating successful connection without network.")
+            self._is_connected = True
+            return
+
         log.info(f"Attempting SSH connection → {self.profile}")
 
         try:
@@ -254,11 +336,16 @@ class DeviceConnector:
             RuntimeError             → Called before connect()
             NetmikoTimeoutException  → Device didn't respond within cmd_timeout
         """
-        if not self._is_connected or not self._connection:
+        if not self._is_connected:
             raise RuntimeError(
                 "send_command() called before connect(). "
                 "Use 'with DeviceConnector(profile) as conn:' pattern."
             )
+
+        if os.getenv("MOCK_ROUTER", "").lower() == "true":
+            log.info(f"→ [MOCK] Intercepted command: '{command}'")
+            return _get_mock_output(command, self.profile.host)
+
 
         log.debug(f"→ Sending command: '{command}' to {self.profile.host}")
 

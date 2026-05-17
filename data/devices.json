@@ -1,0 +1,62 @@
+{
+  "_comment": "NAMS Device Inventory — Stage 2. Each object represents one Cisco device. Credentials override .env defaults if provided; otherwise the global .env creds are used.",
+  "defaults": {
+    "device_type": "cisco_ios",
+    "port": 22,
+    "timeout": 30,
+    "commands": [
+      "show ip interface brief",
+      "show version"
+    ]
+  },
+  "devices": [
+    {
+      "id": "R1",
+      "label": "Core Router — Building A",
+      "host": "192.168.1.1",
+      "username": "cisco",
+      "password": "cisco",
+      "secret": "cisco",
+      "device_type": "cisco_ios",
+      "site": "HQ",
+      "role": "router",
+      "tags": ["core", "gateway"]
+    },
+    {
+      "id": "R2",
+      "label": "Edge Router — Building B",
+      "host": "192.168.2.1",
+      "username": "cisco",
+      "password": "cisco",
+      "secret": "cisco",
+      "device_type": "cisco_ios",
+      "site": "HQ",
+      "role": "router",
+      "tags": ["edge"]
+    },
+    {
+      "id": "SW1",
+      "label": "Access Switch — Floor 1",
+      "host": "192.168.1.10",
+      "username": "cisco",
+      "password": "cisco",
+      "secret": "cisco",
+      "device_type": "cisco_ios",
+      "site": "HQ",
+      "role": "switch",
+      "tags": ["access", "floor1"]
+    },
+    {
+      "id": "DEVNET",
+      "label": "Cisco DevNet Always-On IOS-XE",
+      "host": "sandbox-iosxe-latest-1.cisco.com",
+      "username": "developer",
+      "password": "C1sco12345",
+      "secret": "",
+      "device_type": "cisco_ios",
+      "site": "CLOUD",
+      "role": "router",
+      "tags": ["devnet", "lab"]
+    }
+  ]
+}

@@ -26,6 +26,10 @@ def pytest_configure(config):
     Called very early by pytest, before test collection.
     We set fake env vars here so that when settings.py is imported
     during collection, it finds valid values and doesn't raise.
+
+    MOCK_ROUTER is explicitly set to False so that connector tests
+    exercise real mock patching (unittest.mock) rather than the
+    global env-level shortcut.
     """
     os.environ.setdefault("DEVICE_HOST",     "192.168.1.1")
     os.environ.setdefault("DEVICE_USERNAME", "test_user")
@@ -36,3 +40,7 @@ def pytest_configure(config):
     os.environ.setdefault("CMD_TIMEOUT",     "30")
     os.environ.setdefault("LOG_LEVEL",       "DEBUG")
     os.environ.setdefault("LOG_FILE",        "logs/test_nams.log")
+
+    # Disable mock mode during tests — individual tests that need it
+    # can set os.environ["MOCK_ROUTER"] = "true" inside the test itself.
+    os.environ["MOCK_ROUTER"] = "false"

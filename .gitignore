@@ -25,6 +25,17 @@ ENV/
 # ---- Logs (can contain sensitive device output) ----
 logs/*.log
 
+# ---- Device outputs (can contain sensitive config data) ----
+# Keep the directory structure, but not the files
+outputs/**/*.txt
+outputs/**/*.json
+# Exception: keep the .gitkeep placeholder
+!outputs/.gitkeep
+
+# ---- Scratch / debug scripts ----
+test_route_views.py
+mock_cisco_server.py
+
 # ---- IDE / Editor ----
 .vscode/
 .idea/

@@ -1,0 +1,4 @@
+# outputs/.gitkeep
+# Keeps the outputs/ directory tracked by Git while keeping
+# actual output files ignored (see .gitignore rules below).
+# Add this to .gitignore:  outputs/**/*.txt  outputs/**/*.json

@@ -1,0 +1,3 @@
+# data/.gitkeep
+# The data/ directory holds inventory files.
+# devices.json is safe to commit (no real credentials if you use env vars).
