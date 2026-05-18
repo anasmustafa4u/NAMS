@@ -1,203 +1,107 @@
-# Network Automation & Monitoring System (NAMS)
+# 🌐 NAMS: Network Automation & Monitoring System
 
-> **Stage 1 — SSH Connectivity Engine** | Python · Netmiko · Cisco IOS
+> **Enterprise-Grade Network Operations Platform** | Python · Netmiko · Streamlit · Cisco IOS
 
-A production-quality network automation project demonstrating core skills for Cisco networking roles: secure SSH connectivity, structured output parsing, modular Python architecture, and industry-standard logging.
+A production-quality network automation platform demonstrating core capabilities required for modern **Cisco Network Engineering** and **DevSecOps** roles. 
+
+This project evolves from a simple SSH script into a massively parallel, intent-based network orchestrator complete with a beautiful real-time Web Dashboard.
 
 ---
 
-## Project Structure
+## 🚀 Core Capabilities (Stages 1-6)
 
-```
+*   **✅ Stage 1 & 2: Parallel Execution Engine** — Leverages Python's `ThreadPoolExecutor` and `Netmiko` to establish highly concurrent, thread-safe SSH connections to fleets of Cisco devices.
+*   **✅ Stage 3: Automated Backups & Versioning** — Captures `show running-config` across the topology, validates MD5 checksums, and flags configuration drift.
+*   **✅ Stage 4: Intent-Based VLAN Provisioning** — Reads JSON network topologies (`vlan_config.json`) and safely provisions Access/Trunk ports using dry-run safety checks.
+*   **✅ Stage 5: Live Telemetry & Health Monitoring** — Polls ICMP reachability, CPU, and Memory utilization. Generates real-time alerts if usage exceeds 80%.
+*   **✅ Stage 6: The Cockpit (Web Dashboard)** — A stunning Streamlit web application that unifies all automation tasks, visualizes Plotly metrics, and streams terminal execution logs in real-time.
+
+---
+
+## 🗂️ Project Architecture
+
+```text
 NAMS/
-├── main.py                  # Entry point — orchestrates the workflow
-├── requirements.txt         # Pinned dependencies
-├── .env.example             # Credential template (safe to commit)
-├── .env                     # YOUR credentials (git-ignored, never commit)
-├── .gitignore
+├── app.py                   # Stage 6: Main Streamlit Web Dashboard
+├── run_all.py               # Master Pipeline (Runs Stages 1-5 sequentially)
+├── configure_ip.py          # Live interactive IP Configurator for Network Managers
+├── mock_cisco_server.py     # Stateful Python-based Virtual Cisco SSH Daemon
+├── .env                     # Secrets & environment configurations
 │
-├── config/
-│   ├── __init__.py
-│   └── settings.py          # Central config loader from environment variables
+├── core/                    # The Engine Room
+│   ├── connector.py         # SSH Session Manager (Netmiko wrapper)
+│   ├── monitor.py           # Parallel health polling engine
+│   └── inventory.py         # Dynamic inventory loader
 │
-├── core/
-│   ├── __init__.py
-│   ├── connector.py         # SSH session manager (Netmiko wrapper)
-│   ├── formatter.py         # Rich-based output formatting & parser
-│   └── logger.py            # Loguru logging setup (console + file)
+├── pages/                   # Streamlit Dashboard Views
+│   ├── 1_📈_Metrics.py
+│   ├── 3_💾_Backups.py
+│   ├── 4_🕸️_VLANs.py
+│   └── 5_⚙️_Automation.py   # Real-time streaming execution controls
 │
-├── tests/
-│   ├── __init__.py
-│   ├── test_connector.py    # Unit tests for SSH connector (with mocks)
-│   └── test_formatter.py    # Unit tests for interface output parser
-│
-└── logs/
-    └── nams.log             # Auto-created rotating log file
+├── data/                    # Topologies and Inventories
+├── backups/                 # Nightly network configs
+└── logs/                    # Centralized Loguru logs
 ```
 
 ---
 
-## Quick Start
+## 🚦 Quick Start Guide
 
-### 1. Create Virtual Environment
-
+### 1. Installation
 ```bash
 python3 -m venv venv
-source venv/bin/activate      # macOS/Linux
-# venv\Scripts\activate       # Windows
-```
-
-### 2. Install Dependencies
-
-```bash
+source venv/bin/activate
 pip install -r requirements.txt
-```
-
-### 3. Configure Credentials
-
-```bash
 cp .env.example .env
-# Edit .env with your device's IP, username, and passwords
 ```
 
-### 4. Run
-
+### 2. Launch the Web Dashboard (Cockpit)
+This is the primary way to interact with the system.
 ```bash
-python main.py
+streamlit run app.py
+```
+*Open `http://localhost:8501` in your browser. Use the **Automation Controls** page to run jobs.*
+
+### 3. CLI Operations
+Run the entire automation pipeline (Stages 1-5) from the terminal:
+```bash
+python run_all.py
 ```
 
 ---
 
-## Testing Without a Real Device
+## 🛠️ Simulation & Testing Modes
 
-### Option A — Cisco Packet Tracer (Recommended for Beginners)
+Don't have physical Cisco hardware? NAMS includes two powerful simulation modes for development and live presentations:
 
-1. **Download** Packet Tracer from [Cisco NetAcad](https://www.netacad.com/) (free account required)
-2. **Build a simple topology**: PC → Router (2811 or 1841)
-3. **Configure the router** via CLI:
+### Option A: Offline Mock Mode (Recommended for Demos)
+Perfect for restrictive corporate/university Wi-Fi. 
+1. Open `.env` and set `MOCK_ROUTER=True`.
+2. Run any script or hit the dashboard buttons. NAMS will intercept Netmiko calls and simulate successful device interactions instantly.
 
-```
-Router> enable
-Router# configure terminal
-Router(config)# hostname R1
-R1(config)# interface GigabitEthernet0/0
-R1(config-if)# ip address 192.168.1.1 255.255.255.0
-R1(config-if)# no shutdown
-R1(config-if)# exit
-R1(config)# username cisco privilege 15 password cisco
-R1(config)# crypto key generate rsa modulus 1024
-R1(config)# ip ssh version 2
-R1(config)# line vty 0 4
-R1(config-line)# login local
-R1(config-line)# transport input ssh
-R1(config-line)# exit
-R1(config)# end
-R1# write memory
-```
-
-4. **Configure the PC** with IP `192.168.1.2 /24`, gateway `192.168.1.1`
-5. **Update `.env`**: `DEVICE_HOST=192.168.1.1`, `DEVICE_USERNAME=cisco`, `DEVICE_PASSWORD=cisco`
-6. **Run** `python main.py` from a terminal on the same network
-
-### Option B — GNS3 (Advanced, Closer to Production)
-
-GNS3 runs real IOS images and connects to your host machine's network stack:
-1. Install [GNS3](https://www.gns3.com/)
-2. Import a Cisco IOS image (c7200 or CSR1000v recommended)
-3. Create a topology with a Cloud node linked to your host NIC
-4. Apply the same IOS configuration as above
-5. The device will be reachable at its configured IP from your machine
+### Option B: The Virtual Cisco Daemon
+Want to test real TCP socket connections without hardware?
+1. Open a terminal and run `python mock_cisco_server.py`.
+2. This spins up a stateful loopback SSH server on `127.0.0.1:8022`.
+3. Open `.env`, set `MOCK_ROUTER=False` and point `DEVICE_HOST=127.0.0.1`.
+4. Run `python configure_ip.py` to interactively push real configuration commands to the virtual daemon!
 
 ---
 
-## Expected Output
-
-```
-╭──────────────────────────────────────────────────────╮
-│    NAMS    Network Automation & Monitoring System    │
-│  Stage 1 — SSH Connectivity Engine                  │
-╰──────────────────────────────────────────────────────╯
-
-────────────────── Loading Device Profile ───────────────────
-  Target device:  192.168.1.1
-  Device type  :  cisco_ios
-  SSH port     :  22
-  Username     :  cisco
-
-──────────────── Establishing SSH Connection ────────────────
-  ✓ CONNECTED  →  192.168.1.1  (connected in 3.21s)
-
-──────────── Executing: show ip interface brief ─────────────
-  Sending command to device...
-  Response received in 1.05s | 312 characters
-
-────────────────────── Interface Summary ────────────────────
-╭──────────────────────────────────────────────────────────╮
-│           Interface Status — 192.168.1.1                 │
-├────────────────────────┬──────────────┬─────┬────────┬──────────────────────┬──────────╮
-│ Interface              │ IP Address   │ OK? │ Method │ Status               │ Protocol │
-├────────────────────────┼──────────────┼─────┼────────┼──────────────────────┼──────────┤
-│ GigabitEthernet0/0     │ 192.168.1.1  │ YES │ NVRAM  │ up                   │ up       │
-│ GigabitEthernet0/1     │ unassigned   │ YES │ unset  │ administratively down│ down     │
-│ Loopback0              │ 1.1.1.1      │ YES │ NVRAM  │ up                   │ up       │
-╰────────────────────────┴──────────────┴─────┴────────┴──────────────────────┴──────────╯
-  Total interfaces: 3 | Up: 2 | Down: 1
-
-  ✓ Stage 1 complete — session with 192.168.1.1 finished in 4.31s
-```
-
----
-
-## Running Tests
-
+## 🧪 Automated Testing
+The system includes a massive 89-test Pytest suite to ensure continuous reliability of parsers, regex, and core logic.
 ```bash
 pytest tests/ -v
 ```
 
-Expected: all tests pass without a physical device (using mocks).
-
 ---
 
-## Networking Concepts
+## 🎓 Cisco Engineering Concepts Demonstrated
 
-| Concept | Explanation |
+| Concept | Implementation in NAMS |
 |---|---|
-| **SSH (Port 22)** | Encrypted remote management protocol replacing Telnet |
-| **VTY Lines** | Virtual terminal lines on Cisco devices for remote access |
-| **Privileged EXEC** | `#` prompt — accessed via `enable` — required for show commands |
-| **Layer 1 Status** | Physical signal (cable plugged in, interface not shutdown) |
-| **Layer 2 Protocol** | Data link layer handshake (both sides negotiated successfully) |
-| **`terminal length 0`** | Disables pagination — Netmiko sends this automatically |
-| **`crypto key generate rsa`** | Generates RSA keys needed to enable SSH on the device |
-
----
-
-## Roadmap
-
-| Stage | Feature |
-|---|---|
-| ✅ Stage 1 | SSH connectivity, `show ip interface brief` |
-| 🔜 Stage 2 | Multi-device inventory (YAML), parallel connections |
-| 🔜 Stage 3 | TextFSM/Genie structured parsing, JSON output |
-| 🔜 Stage 4 | Configuration backup automation |
-| 🔜 Stage 5 | Flask/FastAPI REST API + web dashboard |
-| 🔜 Stage 6 | Alerting system (email/Slack on interface down) |
-
----
-
-## Git Commit Message (Stage 1)
-
-```
-feat(stage1): implement SSH connectivity engine with Netmiko
-
-- Add DeviceProfile dataclass for typed, safe credential management
-- Add DeviceConnector context manager with full error handling
-  (AuthenticationException, NetmikoTimeoutException, SSHException)
-- Add centralized Loguru logging with rotating file sink
-- Add Rich-based formatter with color-coded interface table
-- Add regex parser for `show ip interface brief` output
-- Add unit tests with mocks (no physical device required)
-- Load credentials from .env (never hardcoded)
-
-Tested with: Cisco Packet Tracer 8.x (IOS 15.x)
-```
+| **Single Responsibility** | Modular decoupled architecture isolating inventory, SSH, and UI. |
+| **Idempotency** | VLAN provisioning uses `set` intersections to apply only necessary commands. |
+| **High Availability** | Health monitor uses ICMP pre-checks before allocating expensive SSH threads. |
+| **DevSecOps** | Zero hardcoded credentials (`.env`), dry-run configuration safety checks. |
