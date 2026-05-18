@@ -31,7 +31,7 @@ from dotenv import load_dotenv
 # override=False means existing shell variables take precedence over .env
 # This lets you override settings per-session without editing files.
 BASE_DIR = Path(__file__).resolve().parent.parent  # Project root
-load_dotenv(dotenv_path=BASE_DIR / ".env", override=False)
+load_dotenv(dotenv_path=BASE_DIR / ".env", override=True)
 
 
 def _require(key: str) -> str:

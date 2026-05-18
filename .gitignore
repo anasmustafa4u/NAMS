@@ -42,10 +42,15 @@ backups/**/*.json
 backups/**/.last_checksum
 !backups/.gitkeep
 
+# ---- Monitoring Reports ----
+monitoring_reports/**/*.json
+!monitoring_reports/.gitkeep
 
-# ---- IDE / Editor ----
+
+# ---- IDE / Editor / UI ----
 .vscode/
 .idea/
+.streamlit/
 *.swp
 *.swo
 .DS_Store

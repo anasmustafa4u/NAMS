@@ -178,6 +178,23 @@ def _get_mock_output(command: str, host: str) -> str:
             "1005 trnet-default                    act/unsup \n"
         )
 
+    elif "processes cpu" in cmd_lower:
+        # Mock output for CPU utilization
+        return (
+            "CPU utilization for five seconds: 12%/4%; one minute: 15%; five minutes: 11%\n"
+            " PID Runtime(ms)     Invoked      uSecs   5Sec   1Min   5Min TTY Process\n"
+            "   1           0           2          0  0.00%  0.00%  0.00%   0 Chunk Manager\n"
+            "   2           0           2          0  0.00%  0.00%  0.00%   0 Load Meter\n"
+        )
+
+    elif "show memory" in cmd_lower:
+        # Mock output for Memory utilization
+        return (
+            "                Head    Total(b)     Used(b)     Free(b)   Lowest(b)  Largest(b)\n"
+            "Processor   662C1000   301886400    64350000   237536400   230000000   235000000\n"
+            "      I/O   7D9A4000    39714000     9102000    30612000    29000000    30000000\n"
+        )
+
     else:
         return f"% Mock: No output defined for '{command}'\n"
 
