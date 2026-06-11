@@ -1,0 +1,2901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NAMS | Network Automation & Monitoring System</title>
+    <!-- Google Fonts: Inter for UI, Fira Code for logs/code -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons for high-quality SVG icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* CSS Design System and Variables */
+        :root {
+            --bg-primary: #0b0f19;
+            --bg-secondary: #111827;
+            --bg-tertiary: #1f2937;
+            --bg-glass: rgba(17, 24, 39, 0.7);
+            --bg-glass-hover: rgba(31, 41, 55, 0.8);
+            
+            --primary: #06b6d4;
+            --primary-glow: rgba(6, 182, 212, 0.35);
+            --primary-dark: #0891b2;
+            
+            --success: #10b981;
+            --success-glow: rgba(16, 185, 129, 0.2);
+            --warning: #f59e0b;
+            --warning-glow: rgba(245, 158, 11, 0.2);
+            --danger: #ef4444;
+            --danger-glow: rgba(239, 68, 68, 0.3);
+            
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --text-dark: #4b5563;
+            
+            --border-glass: rgba(255, 255, 255, 0.05);
+            --border-glow: rgba(6, 182, 212, 0.2);
+            
+            --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --border-radius: 12px;
+            --font-ui: 'Inter', sans-serif;
+            --font-mono: 'Fira Code', monospace;
+        }
+
+        /* Reset and Base Styles */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-ui);
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(6, 182, 212, 0.08) 0, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.05) 0, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-dark);
+        }
+
+        /* Layout Structure */
+        .sidebar {
+            width: 280px;
+            background-color: var(--bg-secondary);
+            border-right: 1px solid var(--border-glass);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .main-content {
+            margin-left: 280px;
+            flex-grow: 1;
+            padding: 40px;
+            min-width: 0; /* Prevents flex items from overflowing */
+        }
+
+        /* Sidebar Logo */
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            padding: 0 8px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 15px var(--primary-glow);
+            color: white;
+        }
+
+        .logo-text h1 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #ffffff, #9ca3af);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-text p {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        /* Sidebar Navigation */
+        .nav-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-radius: var(--border-radius);
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            border: 1px solid transparent;
+        }
+
+        .nav-item:hover {
+            color: var(--text-main);
+            background-color: rgba(255, 255, 255, 0.02);
+            border-color: rgba(255, 255, 255, 0.03);
+        }
+
+        .nav-item.active {
+            color: var(--primary);
+            background: rgba(6, 182, 212, 0.08);
+            border-color: rgba(6, 182, 212, 0.15);
+            box-shadow: inset 0 0 8px rgba(6, 182, 212, 0.05);
+            font-weight: 600;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            border-top: 1px solid var(--border-glass);
+            padding-top: 20px;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 12px;
+            border-radius: var(--border-radius);
+            font-size: 0.8rem;
+            border: 1px solid var(--border-glass);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--success);
+            box-shadow: 0 0 8px var(--success);
+        }
+
+        .status-dot.offline {
+            background-color: var(--danger);
+            box-shadow: 0 0 8px var(--danger);
+        }
+
+        .status-dot.running {
+            background-color: var(--warning);
+            box-shadow: 0 0 8px var(--warning);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.4; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Main Headers */
+        .content-header {
+            margin-bottom: 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title h2 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            letter-spacing: -0.5px;
+        }
+
+        .header-title p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        /* Buttons styling */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background-color: var(--bg-tertiary);
+            color: var(--text-main);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--border-radius);
+            padding: 10px 18px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border: none;
+            color: white;
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #0891b2, #0e7490);
+            box-shadow: 0 4px 20px var(--primary-glow);
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #dc2626);
+            border: none;
+            color: white;
+            box-shadow: 0 4px 12px var(--danger-glow);
+        }
+
+        .btn-danger:hover {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+            box-shadow: 0 4px 20px var(--danger-glow);
+            transform: translateY(-1px);
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            border-radius: 8px;
+        }
+
+        /* KPI Dashboard Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .kpi-card {
+            background: var(--bg-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--border-radius);
+            padding: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(10px);
+            transition: var(--transition-smooth);
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--border-glow);
+            box-shadow: 0 8px 20px rgba(6, 182, 212, 0.05);
+        }
+
+        .kpi-info h4 {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .kpi-value {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .kpi-icon-wrapper {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .kpi-card.cyan .kpi-icon-wrapper { background: rgba(6, 182, 212, 0.1); color: var(--primary); }
+        .kpi-card.green .kpi-icon-wrapper { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+        .kpi-card.red .kpi-icon-wrapper { background: rgba(239, 68, 68, 0.1); color: var(--danger); }
+        .kpi-card.purple .kpi-icon-wrapper { background: rgba(168, 85, 247, 0.1); color: #a855f7; }
+
+        .kpi-delta {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-top: 6px;
+        }
+        .kpi-delta.good { color: var(--success); }
+        .kpi-delta.bad { color: var(--danger); }
+
+        /* Panels and Containers */
+        .panel {
+            background: var(--bg-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--border-radius);
+            padding: 28px;
+            margin-bottom: 28px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .panel-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel-title i {
+            color: var(--primary);
+        }
+
+        /* Forms, Filter Bars */
+        .filter-bar {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .search-input-wrapper {
+            position: relative;
+            flex-grow: 1;
+            max-width: 400px;
+        }
+
+        .search-input-wrapper svg, .search-input-wrapper i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            width: 16px;
+            height: 16px;
+        }
+
+        .input-field {
+            width: 100%;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--border-radius);
+            padding: 10px 14px 10px 42px;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            outline: none;
+            transition: var(--transition-smooth);
+        }
+
+        .input-field:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.15);
+        }
+
+        .select-field {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--border-radius);
+            padding: 10px 16px;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            outline: none;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            min-width: 180px;
+        }
+
+        .select-field:focus {
+            border-color: var(--primary);
+        }
+
+        /* Interactive Tables */
+        .table-responsive {
+            overflow-x: auto;
+            width: 100%;
+        }
+
+        .custom-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        .custom-table th {
+            padding: 14px 18px;
+            color: var(--text-muted);
+            font-weight: 600;
+            border-bottom: 2px solid var(--border-glass);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+        }
+
+        .custom-table td {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-glass);
+            color: var(--text-main);
+            transition: var(--transition-smooth);
+        }
+
+        .custom-table tbody tr {
+            transition: var(--transition-smooth);
+        }
+
+        .custom-table tbody tr:hover td {
+            background-color: rgba(255, 255, 255, 0.015);
+            color: white;
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-success {
+            background-color: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .badge-danger {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .badge-warning {
+            background-color: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .badge-secondary {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            border: 1px solid var(--border-glass);
+        }
+
+        /* Telemetry Visuals (Charts grid) */
+        .charts-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 28px;
+            margin-bottom: 28px;
+        }
+
+        @media (max-width: 1024px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-box {
+            background: var(--bg-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--border-radius);
+            padding: 24px;
+            backdrop-filter: blur(10px);
+            position: relative;
+            min-height: 320px;
+        }
+
+        /* Trends Tabs switcher */
+        .trends-tabs {
+            display: flex;
+            gap: 8px;
+            border-bottom: 1px solid var(--border-glass);
+            margin-bottom: 20px;
+        }
+
+        .trend-tab {
+            padding: 10px 16px;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 0.9rem;
+            border-bottom: 2px solid transparent;
+            transition: var(--transition-smooth);
+        }
+
+        .trend-tab:hover {
+            color: var(--text-main);
+        }
+
+        .trend-tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+            font-weight: 600;
+        }
+
+        .trend-content {
+            display: none;
+        }
+
+        .trend-content.active {
+            display: block;
+        }
+
+        /* Active Alerts */
+        .alerts-count-banner {
+            background: linear-gradient(to right, rgba(239, 68, 68, 0.15), transparent);
+            border-left: 4px solid var(--danger);
+            padding: 16px 20px;
+            border-radius: 0 var(--border-radius) var(--border-radius) 0;
+            margin-bottom: 28px;
+            font-weight: 500;
+        }
+
+        .alert-card {
+            background: var(--bg-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--border-radius);
+            margin-bottom: 16px;
+            overflow: hidden;
+            transition: var(--transition-smooth);
+        }
+
+        .alert-card.critical {
+            border-left: 4px solid var(--danger);
+        }
+
+        .alert-card.warning {
+            border-left: 4px solid var(--warning);
+        }
+
+        .alert-card-header {
+            padding: 18px 24px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.01);
+            user-select: none;
+            transition: var(--transition-smooth);
+        }
+
+        .alert-card-header:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .alert-title-block {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .alert-title-block h4 {
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .alert-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .alert-chevron {
+            transition: var(--transition-smooth);
+            color: var(--text-muted);
+        }
+
+        .alert-card.open .alert-chevron {
+            transform: rotate(180deg);
+            color: var(--text-main);
+        }
+
+        .alert-card-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .alert-card.open .alert-card-body {
+            max-height: 500px;
+        }
+
+        .alert-details-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+            padding: 24px;
+            border-top: 1px solid var(--border-glass);
+        }
+
+        @media (max-width: 768px) {
+            .alert-details-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .alert-action-box {
+            background: rgba(239, 68, 68, 0.03);
+            border: 1px dashed rgba(239, 68, 68, 0.15);
+            border-radius: var(--border-radius);
+            padding: 20px;
+        }
+
+        .alert-action-box h5 {
+            color: var(--danger);
+            font-weight: 700;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .alert-action-box.warning-state {
+            background: rgba(245, 158, 11, 0.03);
+            border-color: rgba(245, 158, 11, 0.15);
+        }
+
+        .alert-action-box.warning-state h5 {
+            color: var(--warning);
+        }
+
+        .alert-action-desc {
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: var(--text-main);
+        }
+
+        .alert-context-box h5 {
+            color: var(--text-main);
+            font-weight: 700;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
+        }
+
+        .alert-context-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-glass);
+            font-size: 0.85rem;
+        }
+
+        .alert-context-item:last-child {
+            border-bottom: none;
+        }
+
+        .alert-context-lbl {
+            color: var(--text-muted);
+        }
+
+        .alert-context-val {
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        /* Backups Configuration Viewer */
+        .backup-viewer-panel {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 28px;
+        }
+
+        @media (max-width: 900px) {
+            .backup-viewer-panel {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .backup-list-box {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--border-radius);
+            padding: 16px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .backup-list-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            font-weight: 600;
+            padding: 0 8px;
+        }
+
+        .backup-list-item {
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: var(--transition-smooth);
+            margin-bottom: 6px;
+        }
+
+        .backup-list-item:hover {
+            background: rgba(255, 255, 255, 0.02);
+            border-color: var(--border-glass);
+        }
+
+        .backup-list-item.active {
+            background: rgba(6, 182, 212, 0.08);
+            border-color: rgba(6, 182, 212, 0.15);
+        }
+
+        .backup-item-title {
+            font-weight: 700;
+            font-size: 0.85rem;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .backup-item-date {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .backup-content-box {
+            background: #050811;
+            border: 1px solid var(--border-glass);
+            border-radius: var(--border-radius);
+            display: flex;
+            flex-direction: column;
+            height: 500px;
+            position: relative;
+        }
+
+        .backup-content-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border-glass);
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .backup-content-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--primary);
+            font-family: var(--font-mono);
+        }
+
+        .backup-content-body {
+            flex-grow: 1;
+            padding: 20px;
+            overflow: auto;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            line-height: 1.5;
+            color: #d1d5db;
+            white-space: pre;
+        }
+
+        .no-backup-selected {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            gap: 16px;
+        }
+
+        /* Automation Console */
+        .automation-grid {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 28px;
+        }
+
+        @media (max-width: 1024px) {
+            .automation-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .automation-controls-box {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .job-card {
+            background: var(--bg-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--border-radius);
+            padding: 24px;
+            transition: var(--transition-smooth);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .job-card:hover {
+            border-color: rgba(255, 255, 255, 0.1);
+            background: var(--bg-glass-hover);
+        }
+
+        .job-card-title {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .job-card-desc {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+
+        .job-slider-group {
+            margin-bottom: 16px;
+            background: rgba(0, 0, 0, 0.15);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-glass);
+        }
+
+        .job-slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .job-slider {
+            width: 100%;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        /* Simulated Retro Terminal */
+        .terminal-panel {
+            background: #030712;
+            border: 1px solid var(--border-glass);
+            border-radius: var(--border-radius);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            height: 600px;
+            position: relative;
+        }
+
+        .terminal-header {
+            background: #0f172a;
+            border-bottom: 1px solid var(--border-glass);
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: var(--border-radius) var(--border-radius) 0 0;
+        }
+
+        .terminal-buttons {
+            display: flex;
+            gap: 6px;
+        }
+
+        .terminal-btn {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        .terminal-btn.red { background-color: var(--danger); }
+        .terminal-btn.yellow { background-color: var(--warning); }
+        .terminal-btn.green { background-color: var(--success); }
+
+        .terminal-title {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .terminal-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .terminal-body {
+            flex-grow: 1;
+            padding: 24px;
+            overflow-y: auto;
+            font-family: var(--font-mono);
+            font-size: 0.825rem;
+            line-height: 1.6;
+            color: #38bdf8; /* Cyberpunk cyan */
+            background-color: #030712;
+        }
+
+        .terminal-line {
+            margin-bottom: 6px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .terminal-line.error { color: #f87171; }
+        .terminal-line.success { color: #34d399; }
+        .terminal-line.info { color: #38bdf8; }
+        .terminal-line.warn { color: #fbbf24; }
+        .terminal-line.cmd { color: #a78bfa; font-weight: 600; }
+
+        .terminal-prompt {
+            color: #10b981;
+            font-weight: 700;
+        }
+
+        /* Modal Dialog Box */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(3, 7, 18, 0.8);
+            backdrop-filter: blur(8px);
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.open {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-glass);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            border-radius: var(--border-radius);
+            width: 90%;
+            max-width: 500px;
+            padding: 32px;
+            animation: modalFadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            color: var(--danger);
+        }
+
+        .modal-header h3 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .modal-body {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.5;
+            margin-bottom: 28px;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                position: static;
+                border-right: none;
+                border-bottom: 1px solid var(--border-glass);
+                padding: 16px 24px;
+            }
+            .logo-container {
+                margin-bottom: 16px;
+            }
+            .nav-list {
+                flex-direction: row;
+                overflow-x: auto;
+                padding-bottom: 10px;
+            }
+            .nav-item {
+                white-space: nowrap;
+                padding: 8px 12px;
+                font-size: 0.85rem;
+            }
+            .main-content {
+                margin-left: 0;
+                padding: 24px;
+            }
+            .sidebar-footer {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo-container">
+            <div class="logo-icon">
+                <i data-lucide="network"></i>
+            </div>
+            <div class="logo-text">
+                <h1>NAMS Cockpit</h1>
+                <p>Enterprise Network</p>
+            </div>
+        </div>
+
+        <ul class="nav-list">
+            <li><a class="nav-item active" onclick="switchTab('dashboard')"><i data-lucide="layout-dashboard"></i> Dashboard</a></li>
+            <li><a class="nav-item" onclick="switchTab('metrics')"><i data-lucide="bar-chart-3"></i> Telemetry Metrics</a></li>
+            <li><a class="nav-item" onclick="switchTab('alerts')"><i data-lucide="bell-ring"></i> Active Alerts <span class="badge badge-danger badge-sm" id="nav-alerts-badge" style="display:none; margin-left: auto;">0</span></a></li>
+            <li><a class="nav-item" onclick="switchTab('backups')"><i data-lucide="save"></i> Config Backups</a></li>
+            <li><a class="nav-item" onclick="switchTab('vlans')"><i data-lucide="split"></i> VLAN Provisioning</a></li>
+            <li><a class="nav-item" onclick="switchTab('automation')"><i data-lucide="terminal"></i> Automation Console</a></li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <div class="connection-status">
+                <div class="status-dot" id="system-status-dot"></div>
+                <div>
+                    <div style="font-weight:600; color: var(--text-main);" id="system-status-txt">System Idle</div>
+                    <div style="font-size:0.7rem; color: var(--text-muted);" id="system-status-sub">Ready to execute jobs</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        
+        <!-- SECTION: EXECUTIVE DASHBOARD -->
+        <section id="tab-dashboard" class="tab-section">
+            <div class="content-header">
+                <div class="header-title">
+                    <h2>🌐 Executive Dashboard</h2>
+                    <p>Enterprise Network Automation, Monitoring & Configuration Management</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-primary" onclick="loadDashboardData()"><i data-lucide="refresh-cw"></i> Refresh</button>
+                </div>
+            </div>
+
+            <!-- KPI Summary Blocks -->
+            <div class="kpi-grid">
+                <div class="kpi-card cyan">
+                    <div class="kpi-info">
+                        <h4>Total Devices</h4>
+                        <div class="kpi-value" id="kpi-total-devices">0</div>
+                        <div class="kpi-delta" style="color: var(--text-muted);">Active in Inventory</div>
+                    </div>
+                    <div class="kpi-icon-wrapper">
+                        <i data-lucide="server"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-card green">
+                    <div class="kpi-info">
+                        <h4>Healthy Devices</h4>
+                        <div class="kpi-value" id="kpi-healthy-devices">0</div>
+                        <div class="kpi-delta good" id="kpi-healthy-delta">
+                            <i data-lucide="shield-check"></i> <span id="kpi-healthy-pct">0%</span> Optimal
+                        </div>
+                    </div>
+                    <div class="kpi-icon-wrapper">
+                        <i data-lucide="check-circle"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-card red">
+                    <div class="kpi-info">
+                        <h4>Degraded / Offline</h4>
+                        <div class="kpi-value" id="kpi-degraded-devices">0</div>
+                        <div class="kpi-delta" id="kpi-degraded-delta">
+                            <i data-lucide="alert-triangle"></i> <span id="kpi-degraded-txt">All Good</span>
+                        </div>
+                    </div>
+                    <div class="kpi-icon-wrapper">
+                        <i data-lucide="alert-octagon"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-card purple">
+                    <div class="kpi-info">
+                        <h4>Last Monitored</h4>
+                        <div class="kpi-value" style="font-size: 1.15rem; padding: 10px 0; font-family: var(--font-mono);" id="kpi-last-monitored">N/A</div>
+                        <div class="kpi-delta" style="color: var(--text-muted);">Timestamp</div>
+                    </div>
+                    <div class="kpi-icon-wrapper">
+                        <i data-lucide="clock"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Device Status Table -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <i data-lucide="activity"></i>
+                        <span>Device Status Matrix</span>
+                    </div>
+                    <div class="search-input-wrapper">
+                        <i data-lucide="search"></i>
+                        <input type="text" id="device-search" class="input-field" placeholder="Search by Host, Role, Site or Status..." onkeyup="filterDeviceTable()">
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="custom-table" id="device-matrix-table">
+                        <thead>
+                            <tr>
+                                <th>Device ID</th>
+                                <th>IP / Hostname</th>
+                                <th>Site</th>
+                                <th>Role</th>
+                                <th>Ping</th>
+                                <th>SSH</th>
+                                <th>Healthy</th>
+                                <th>Uptime</th>
+                            </tr>
+                        </thead>
+                        <tbody id="device-matrix-tbody">
+                            <tr>
+                                <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 40px 0;">
+                                    <i data-lucide="loader-2" style="animation: spin 1.5s linear infinite; margin-bottom: 12px; display: block; margin-left: auto; margin-right: auto;"></i>
+                                    Loading dashboard telemetry...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: PERFORMANCE METRICS -->
+        <section id="tab-metrics" class="tab-section" style="display: none;">
+            <div class="content-header">
+                <div class="header-title">
+                    <h2>📈 Performance Telemetry</h2>
+                    <p>Visualizing real-time CPU and Memory utilization across Cisco device fleets</p>
+                </div>
+            </div>
+
+            <!-- Chart Box Grid -->
+            <div class="charts-container">
+                <div class="chart-box">
+                    <h3 class="panel-title" style="margin-bottom: 20px;"><i data-lucide="cpu"></i> CPU Utilization (%)</h3>
+                    <canvas id="chart-cpu"></canvas>
+                </div>
+                <div class="chart-box">
+                    <h3 class="panel-title" style="margin-bottom: 20px;"><i data-lucide="database"></i> Memory Utilization (%)</h3>
+                    <canvas id="chart-memory"></canvas>
+                </div>
+            </div>
+
+            <!-- Historical Trend Lines -->
+            <div class="panel">
+                <div class="panel-header" style="margin-bottom: 10px;">
+                    <div class="panel-title">
+                        <i data-lucide="trending-up"></i>
+                        <span>Historical Trends (Last 10 Polls)</span>
+                    </div>
+                </div>
+                
+                <div class="trends-tabs">
+                    <div class="trend-tab active" onclick="switchTrendChart('cpu')">CPU Trend Line</div>
+                    <div class="trend-tab" onclick="switchTrendChart('memory')">Memory Trend Line</div>
+                </div>
+
+                <div class="trend-content active" id="trend-cpu-box">
+                    <div style="height: 350px; position: relative;">
+                        <canvas id="chart-trend-cpu"></canvas>
+                    </div>
+                </div>
+                <div class="trend-content" id="trend-memory-box">
+                    <div style="height: 350px; position: relative;">
+                        <canvas id="chart-trend-memory"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: ACTIVE ALERTS -->
+        <section id="tab-alerts" class="tab-section" style="display: none;">
+            <div class="content-header">
+                <div class="header-title">
+                    <h2>🚨 Active Alerts & Incidents</h2>
+                    <p>Immediate attention required for degraded, unauthenticated, or unreachable devices</p>
+                </div>
+            </div>
+
+            <div class="alerts-count-banner" id="alerts-banner">
+                Fetching alert dashboard state...
+            </div>
+
+            <div id="alerts-cards-container">
+                <!-- Dynamic cards populated here -->
+            </div>
+        </section>
+
+        <!-- SECTION: CONFIG BACKUPS -->
+        <section id="tab-backups" class="tab-section" style="display: none;">
+            <div class="content-header">
+                <div class="header-title">
+                    <h2>💾 Configuration Backups</h2>
+                    <p>Monitor, search, and verify automated device running-configuration captures</p>
+                </div>
+            </div>
+
+            <!-- Backups KPI Overview -->
+            <div class="kpi-grid" style="margin-bottom: 28px;">
+                <div class="kpi-card cyan">
+                    <div class="kpi-info">
+                        <h4>Total Managed Devices</h4>
+                        <div class="kpi-value" id="kpi-backup-total">0</div>
+                    </div>
+                    <div class="kpi-icon-wrapper"><i data-lucide="hard-drive"></i></div>
+                </div>
+                <div class="kpi-card green">
+                    <div class="kpi-info">
+                        <h4>Backup Succeeded</h4>
+                        <div class="kpi-value" id="kpi-backup-success">0</div>
+                    </div>
+                    <div class="kpi-icon-wrapper"><i data-lucide="check-circle-2"></i></div>
+                </div>
+                <div class="kpi-card red">
+                    <div class="kpi-info">
+                        <h4>Backup Failed</h4>
+                        <div class="kpi-value" id="kpi-backup-failed">0</div>
+                    </div>
+                    <div class="kpi-icon-wrapper"><i data-lucide="x-circle"></i></div>
+                </div>
+                <div class="kpi-card purple">
+                    <div class="kpi-info">
+                        <h4>Last Duration</h4>
+                        <div class="kpi-value" id="kpi-backup-duration">0.00s</div>
+                    </div>
+                    <div class="kpi-icon-wrapper"><i data-lucide="timer"></i></div>
+                </div>
+            </div>
+
+            <!-- File Repository Explorer -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title"><i data-lucide="folder-git"></i> Backup File Repository</div>
+                    <div class="filter-bar" style="margin-bottom: 0;">
+                        <select id="backup-device-filter" class="select-field" onchange="filterBackupFiles()">
+                            <option value="All">All Devices</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="backup-viewer-panel">
+                    <!-- Sidebar list of backup files -->
+                    <div class="backup-list-box" id="backup-files-list">
+                        <div class="backup-list-title">Backup Snapshots</div>
+                        <!-- Items populated here -->
+                    </div>
+
+                    <!-- Config File Content Viewer -->
+                    <div class="backup-content-box">
+                        <div class="backup-content-header">
+                            <span class="backup-content-title" id="backup-viewer-filename">No file selected</span>
+                            <button class="btn btn-sm" onclick="copyConfigContent()" id="copy-config-btn" style="display:none;"><i data-lucide="copy"></i> Copy Config</button>
+                        </div>
+                        <div class="backup-content-body" id="backup-viewer-body">
+                            <div class="no-backup-selected">
+                                <i data-lucide="file-code" style="width: 48px; height: 48px; color: var(--text-dark);"></i>
+                                <span>Select a running-config snapshot from the repository list to inspect configuration statements.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Execution Log -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title"><i data-lucide="scroll"></i> Detailed Execution Log Matrix</div>
+                </div>
+                <div class="table-responsive">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Device ID</th>
+                                <th>Status</th>
+                                <th>Backup Size</th>
+                                <th>Config Changed</th>
+                                <th>MD5 Checksum</th>
+                                <th>Error Log</th>
+                            </tr>
+                        </thead>
+                        <tbody id="backup-logs-tbody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: VLAN PROVISIONING -->
+        <section id="tab-vlans" class="tab-section" style="display: none;">
+            <div class="content-header">
+                <div class="header-title">
+                    <h2>🕸️ VLAN Configuration</h2>
+                    <p>Overview of automated network VLAN database provisioning and interface assignments</p>
+                </div>
+            </div>
+
+            <div class="charts-container" style="grid-template-columns: 1fr 2fr;">
+                <!-- VLAN Topology Definitions -->
+                <div class="panel" style="margin-bottom: 0;">
+                    <div class="panel-header">
+                        <div class="panel-title"><i data-lucide="git-branch"></i> Configured VLAN Topology</div>
+                    </div>
+                    <div class="table-responsive" style="max-height: 350px; overflow-y: auto;">
+                        <table class="custom-table">
+                            <thead>
+                                <tr>
+                                    <th>VLAN ID</th>
+                                    <th>VLAN Name</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vlan-topology-tbody">
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Switch Port Assignments -->
+                <div class="panel" style="margin-bottom: 0;">
+                    <div class="panel-header">
+                        <div class="panel-title"><i data-lucide="toggle-left"></i> Switch Port Assignments</div>
+                        <select id="vlan-switch-filter" class="select-field" onchange="filterSwitchPorts()">
+                            <option value="All">All Switches</option>
+                        </select>
+                    </div>
+                    <div class="table-responsive" style="max-height: 350px; overflow-y: auto;">
+                        <table class="custom-table" id="switch-ports-table">
+                            <thead>
+                                <tr>
+                                    <th>Switch ID</th>
+                                    <th>Interface</th>
+                                    <th>Mode</th>
+                                    <th>VLAN(s)</th>
+                                    <th>Native VLAN</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody id="switch-ports-tbody">
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VLAN Deployment Results -->
+            <div class="panel" style="margin-top: 28px;">
+                <div class="panel-header">
+                    <div class="panel-title"><i data-lucide="shield-check"></i> Latest Provisioning Verification</div>
+                    <div style="display:flex; gap:16px;" id="vlan-verification-summary">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Switch ID</th>
+                                <th>Status</th>
+                                <th>VLANs Targeted</th>
+                                <th>VLANs Verified</th>
+                                <th>Commands Generated</th>
+                                <th>Error Log</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vlan-verification-tbody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: AUTOMATION CONSOLE -->
+        <section id="tab-automation" class="tab-section" style="display: none;">
+            <div class="content-header">
+                <div class="header-title">
+                    <h2>⚙️ Automation controls</h2>
+                    <p>Trigger parallel Cisco IOS automation processes and stream remote output</p>
+                </div>
+            </div>
+
+            <div class="automation-grid">
+                <!-- Control cards -->
+                <div class="automation-controls-box">
+                    
+                    <!-- Card 1: Health Monitor -->
+                    <div class="job-card">
+                        <div class="job-card-title">
+                            <i data-lucide="heart-pulse" style="color: var(--success);"></i>
+                            <span>Health Monitoring Poller</span>
+                        </div>
+                        <div class="job-card-desc">
+                            Executes parallel ICMP and SSH connections to poll CPU, Memory, and Uptime telemetry.
+                        </div>
+                        
+                        <div class="job-slider-group">
+                            <div class="job-slider-label">
+                                <span>CPU Alert Threshold</span>
+                                <span id="lbl-cpu-threshold">80%</span>
+                            </div>
+                            <input type="range" class="job-slider" id="slider-cpu" min="10" max="100" value="80" oninput="document.getElementById('lbl-cpu-threshold').innerText = this.value + '%'">
+                        </div>
+
+                        <div class="job-slider-group">
+                            <div class="job-slider-label">
+                                <span>Memory Alert Threshold</span>
+                                <span id="lbl-mem-threshold">80%</span>
+                            </div>
+                            <input type="range" class="job-slider" id="slider-mem" min="10" max="100" value="80" oninput="document.getElementById('lbl-mem-threshold').innerText = this.value + '%'">
+                        </div>
+
+                        <button class="btn btn-primary" style="width: 100%;" onclick="executeJob('stage5_monitor.py')">
+                            <i data-lucide="play"></i> Run Health Monitor
+                        </button>
+                    </div>
+
+                    <!-- Card 2: Configuration Backup -->
+                    <div class="job-card">
+                        <div class="job-card-title">
+                            <i data-lucide="copy-check" style="color: var(--primary);"></i>
+                            <span>Configuration Backup Job</span>
+                        </div>
+                        <div class="job-card-desc">
+                            Establishes parallel SSH sessions to capture running-config statements, hashes checksums, and reports changes.
+                        </div>
+                        <button class="btn btn-primary" style="width: 100%; background: linear-gradient(135deg, #a855f7, #7e22ce); box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);" onclick="executeJob('stage3_backup.py')">
+                            <i data-lucide="play"></i> Run Backup Job
+                        </button>
+                    </div>
+
+                    <!-- Card 3: VLAN Provisioning -->
+                    <div class="job-card">
+                        <div class="job-card-title">
+                            <i data-lucide="layers" style="color: var(--warning);"></i>
+                            <span>VLAN Provisioning</span>
+                        </div>
+                        <div class="job-card-desc">
+                            Deploys the VLAN network model database definitions and interface settings to access/trunk switch interfaces.
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                            <button class="btn" style="flex:1;" onclick="executeJob('stage4_vlan.py', ['--dry-run'])">
+                                <i data-lucide="file-check"></i> Dry-Run (Safe)
+                            </button>
+                            <button class="btn btn-danger" style="flex:1.2;" onclick="openVlanConfirmModal()">
+                                <i data-lucide="zap"></i> Apply Config ⚠️
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Retro Log Terminal -->
+                <div class="terminal-panel">
+                    <div class="terminal-header">
+                        <div class="terminal-buttons">
+                            <div class="terminal-btn red"></div>
+                            <div class="terminal-btn yellow"></div>
+                            <div class="terminal-btn green"></div>
+                        </div>
+                        <div class="terminal-title" id="terminal-job-title">NAMS CONSOLE SESSION</div>
+                        <div class="terminal-actions">
+                            <button class="btn btn-sm" style="padding: 4px 8px; border-radius: 6px; font-size:0.75rem;" onclick="copyTerminalText()"><i data-lucide="copy" style="width:12px; height:12px;"></i> Copy Logs</button>
+                            <button class="btn btn-sm" style="padding: 4px 8px; border-radius: 6px; font-size:0.75rem;" onclick="clearTerminal()"><i data-lucide="trash-2" style="width:12px; height:12px;"></i> Clear</button>
+                        </div>
+                    </div>
+                    <div class="terminal-body" id="terminal-output-body">
+                        <div class="terminal-line"><span class="terminal-prompt">guest@nams:~$</span> System ready. Select an automation task from the left panel to execute.</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- MODAL: VLAN DEPLOYMENT WARNING -->
+    <div class="modal" id="vlan-confirm-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <i data-lucide="alert-triangle" style="width:36px; height:36px;"></i>
+                <h3>Warning: Deploying Live Equipment</h3>
+            </div>
+            <div class="modal-body">
+                You are about to push running configuration updates to physical switch devices. This operation:
+                <ul style="margin: 14px 0 0 20px; padding:0; display:flex; flex-direction:column; gap:6px;">
+                    <li>Modifies dynamic interface VLAN database indices</li>
+                    <li>Reconfigures trunk port native tagging definitions</li>
+                    <li>May trigger brief interface state renegotiation events</li>
+                </ul>
+                <br>
+                Ensure you have verified changes via the <strong>Dry-Run</strong> simulation option first.
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeVlanConfirmModal()">Cancel</button>
+                <button class="btn btn-danger" onclick="confirmVlanDeploy()">Yes, Push Configuration</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN DASHBOARD JS LOGIC -->
+    <script>
+        // Global variables and elements
+        let activeSection = 'dashboard';
+        let charts = {}; // Holds Chart.js instances
+        let activeEventSource = null;
+        let backupFiles = [];
+        let monitoringHistory = [];
+        let isOfflineMode = false;
+
+        // Mock data generators for GitHub Pages / Static Offline deployment
+        function getMockSummaryData() {
+            return {
+                "inventory_count": 4,
+                "healthy_count": 4,
+                "degraded_count": 0,
+                "last_monitored": new Date().toISOString(),
+                "devices": [
+                    {
+                        "alerts": [],
+                        "cpu_percent": 14.5,
+                        "duration_sec": 0.05,
+                        "error": "",
+                        "error_type": "",
+                        "host": "192.168.1.1",
+                        "id": "R1",
+                        "is_healthy": true,
+                        "label": "Core Router — Building A",
+                        "mem_percent": 24.3,
+                        "reachable": true,
+                        "retries_used": 0,
+                        "role": "router",
+                        "site": "HQ",
+                        "ssh_success": true,
+                        "uptime": "5 days, 6 hours, 12 minutes"
+                    },
+                    {
+                        "alerts": [],
+                        "cpu_percent": 34.0,
+                        "duration_sec": 0.04,
+                        "error": "",
+                        "error_type": "",
+                        "host": "192.168.1.10",
+                        "id": "SW1",
+                        "is_healthy": true,
+                        "label": "Access Switch — Floor 1",
+                        "mem_percent": 41.2,
+                        "reachable": true,
+                        "retries_used": 0,
+                        "role": "switch",
+                        "site": "HQ",
+                        "ssh_success": true,
+                        "uptime": "5 days, 6 hours, 10 minutes"
+                    },
+                    {
+                        "alerts": [],
+                        "cpu_percent": 11.2,
+                        "duration_sec": 0.03,
+                        "error": "",
+                        "error_type": "",
+                        "host": "192.168.2.1",
+                        "id": "R2",
+                        "is_healthy": true,
+                        "label": "Edge Router — Building B",
+                        "mem_percent": 19.8,
+                        "reachable": true,
+                        "retries_used": 0,
+                        "role": "router",
+                        "site": "HQ",
+                        "ssh_success": true,
+                        "uptime": "5 days, 6 hours, 8 minutes"
+                    },
+                    {
+                        "alerts": [],
+                        "cpu_percent": 8.5,
+                        "duration_sec": 0.06,
+                        "error": "",
+                        "error_type": "",
+                        "host": "sandbox-iosxe-latest-1.cisco.com",
+                        "id": "DEVNET",
+                        "is_healthy": true,
+                        "label": "Cisco DevNet Always-On IOS-XE",
+                        "mem_percent": 32.7,
+                        "reachable": true,
+                        "retries_used": 0,
+                        "role": "router",
+                        "site": "CLOUD",
+                        "ssh_success": true,
+                        "uptime": "12 days, 1 hour, 45 minutes"
+                    }
+                ],
+                "backup_report": {
+                    "total_devices": 4,
+                    "succeeded": 4,
+                    "failed": 0,
+                    "config_changed": 0,
+                    "total_size_kb": 4.12,
+                    "wall_clock_sec": 1.45,
+                    "devices": [
+                        { "id": "R1", "success": true, "backup_size_kb": 0.98, "config_changed": false, "checksum": "affd717d810fd4e7", "error": "" },
+                        { "id": "R2", "success": true, "backup_size_kb": 0.98, "config_changed": false, "checksum": "d4576c24429b9e3e", "error": "" },
+                        { "id": "SW1", "success": true, "backup_size_kb": 0.99, "config_changed": false, "checksum": "ec829e6032ec2287", "error": "" },
+                        { "id": "DEVNET", "success": true, "backup_size_kb": 1.03, "config_changed": false, "checksum": "1e5165d50338929e", "error": "" }
+                    ]
+                },
+                "vlan_report": {
+                    "total_devices": 1,
+                    "succeeded": 1,
+                    "failed": 0,
+                    "wall_clock_sec": 0.85,
+                    "devices": [
+                        {
+                            "id": "SW1",
+                            "success": true,
+                            "vlans_targeted": [10, 20, 30, 40, 99],
+                            "vlans_verified": [10, 20, 30, 40, 99],
+                            "commands_generated": 36,
+                            "error": ""
+                        }
+                    ]
+                },
+                "vlan_config": {
+                    "vlans": [
+                        {"id": 10, "name": "MANAGEMENT", "description": "Network device management — SSH, SNMP, NTP"},
+                        {"id": 20, "name": "USERS",      "description": "End-user workstations — segmented from servers"},
+                        {"id": 30, "name": "SERVERS",    "description": "Application and database servers"},
+                        {"id": 40, "name": "VOICE",      "description": "VoIP phones — QoS priority traffic"},
+                        {"id": 99, "name": "NATIVE",     "description": "Native VLAN for 802.1Q trunks — never VLAN 1"}
+                    ],
+                    "switches": [
+                        {
+                            "device_id": "SW1",
+                            "ports": [
+                                {"interface": "GigabitEthernet0/1", "mode": "access", "vlan": 20, "description": "PC-FLOOR1-01 workstation"},
+                                {"interface": "GigabitEthernet0/2", "mode": "access", "vlan": 30, "description": "SRV-APP-01 application server"},
+                                {"interface": "GigabitEthernet0/3", "mode": "access", "vlan": 40, "description": "PHONE-FLOOR1-01 VoIP phone"},
+                                {"interface": "GigabitEthernet0/4", "mode": "access", "vlan": 10, "description": "MGMT-SWITCH-01 management"},
+                                {"interface": "GigabitEthernet0/5", "mode": "trunk",  "allowed_vlans": [10, 20, 30, 40, 99], "native_vlan": 99, "description": "UPLINK to Core-SW1"}
+                            ]
+                        }
+                    ]
+                }
+            };
+        }
+
+        function getMockHistoricalTrends() {
+            const history = [];
+            const baseTime = new Date();
+            for (let i = 9; i >= 0; i--) {
+                const ts = new Date(baseTime.getTime() - i * 60000);
+                history.push({
+                    "run_timestamp": ts.toISOString(),
+                    "devices": [
+                        { "id": "R1", "reachable": true, "cpu_percent": 10 + Math.sin(i) * 5 + 3, "mem_percent": 24 + Math.sin(i) * 2 },
+                        { "id": "SW1", "reachable": true, "cpu_percent": 30 + Math.cos(i) * 8 + 4, "mem_percent": 40 + Math.cos(i) * 3 },
+                        { "id": "R2", "reachable": true, "cpu_percent": 12 + Math.cos(i) * 4 + 2, "mem_percent": 19 + Math.sin(i) * 1.5 },
+                        { "id": "DEVNET", "reachable": true, "cpu_percent": 8 + Math.sin(i) * 3 + 2, "mem_percent": 32 + Math.cos(i) * 2 }
+                    ]
+                });
+            }
+            return history;
+        }
+
+        function getMockBackupsList() {
+            return [
+                { "Device": "R1", "Filename": "R1_20260611_running-config.txt", "Size (Bytes)": 980, "Modified": "2026-06-11 21:30:15" },
+                { "Device": "R2", "Filename": "R2_20260611_running-config.txt", "Size (Bytes)": 984, "Modified": "2026-06-11 21:30:16" },
+                { "Device": "SW1", "Filename": "SW1_20260611_running-config.txt", "Size (Bytes)": 992, "Modified": "2026-06-11 21:30:17" },
+                { "Device": "DEVNET", "Filename": "DEVNET_20260611_running-config.txt", "Size (Bytes)": 1032, "Modified": "2026-06-11 21:30:18" }
+            ];
+        }
+
+        function getMockBackupContent(device) {
+            return {
+                "content": `!
+! Running configuration for ${device}
+! Captured automatically by NAMS Backups Job
+!
+hostname ${device}
+!
+ip domain name enterprise.net
+ip ssh version 2
+!
+interface GigabitEthernet0/1
+ description local access switchport interface
+ ip address 192.168.1.1 255.255.255.0
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/2
+ description Edge gateway router route
+ ip address 10.10.12.1 255.255.255.252
+!
+line vty 0 4
+ transport input ssh
+ login local
+!
+end`
+            };
+        }
+
+        function simulateConsoleJob(scriptName, cpuT, memT) {
+            const tbody = document.getElementById("terminal-output-body");
+            const headerTitle = document.getElementById("terminal-job-title");
+            headerTitle.innerText = `RUNNING (SIMULATED): ${scriptName.toUpperCase()}`;
+            
+            const logs = [
+                `+ Executing: python3 ${scriptName}`,
+                `2026-06-11 22:30:10 | INFO     | Initializing simulated job executor...`,
+                `2026-06-11 22:30:11 | INFO     | Loading devices inventory...`,
+                `2026-06-11 22:30:11 | DEBUG    | Loaded device profile R1 (192.168.1.1)`,
+                `2026-06-11 22:30:11 | DEBUG    | Loaded device profile SW1 (192.168.1.10)`,
+                `2026-06-11 22:30:11 | DEBUG    | Loaded device profile R2 (192.168.2.1)`,
+                `2026-06-11 22:30:11 | DEBUG    | Loaded device profile DEVNET (sandbox-iosxe-latest-1.cisco.com)`,
+                `2026-06-11 22:30:12 | INFO     | Connecting to devices in parallel...`,
+                `2026-06-11 22:30:13 | SUCCESS  | [R1] SSH connection established in 1.15s`,
+                `2026-06-11 22:30:13 | SUCCESS  | [R2] SSH connection established in 1.22s`,
+                `2026-06-11 22:30:14 | SUCCESS  | [SW1] SSH connection established in 1.48s`,
+                `2026-06-11 22:30:15 | SUCCESS  | [DEVNET] SSH connection established in 2.15s`
+            ];
+            
+            if (scriptName === 'stage5_monitor.py') {
+                logs.push(
+                    `2026-06-11 22:30:16 | INFO     | Polling telemetry metrics...`,
+                    `[R1] CPU: 14.5%, Mem: 24.3%, Uptime: 5d 6h 12m`,
+                    `[SW1] CPU: 34.0%, Mem: 41.2%, Uptime: 5d 6h 10m`,
+                    `[R2] CPU: 11.2%, Mem: 19.8%, Uptime: 5d 6h 8m`,
+                    `[DEVNET] CPU: 8.5%, Mem: 32.7%, Uptime: 12d 1h 45m`,
+                    `2026-06-11 22:30:17 | INFO     | Comparing metrics against CPU_t: ${cpuT}%, Mem_t: ${memT}%`,
+                    `2026-06-11 22:30:17 | SUCCESS  | All devices operating within safe limits.`,
+                    `✓ Automation job completed successfully.`
+                );
+            } else if (scriptName === 'stage3_backup.py') {
+                logs.push(
+                    `2026-06-11 22:30:16 | INFO     | Triggering show running-config captures...`,
+                    `[R1] running-config captured (980 bytes)`,
+                    `[R2] running-config captured (984 bytes)`,
+                    `[SW1] running-config captured (992 bytes)`,
+                    `[DEVNET] running-config captured (1032 bytes)`,
+                    `2026-06-11 22:30:17 | INFO     | Calculating SHA checksum hashes...`,
+                    `[R1] Checksum: affd717d810fd4e7 (no changes detected)`,
+                    `[R2] Checksum: d4576c24429b9e3e (no changes detected)`,
+                    `[SW1] Checksum: ec829e6032ec2287 (no changes detected)`,
+                    `[DEVNET] Checksum: 1e5165d50338929e (no changes detected)`,
+                    `2026-06-11 22:30:18 | SUCCESS  | Configuration backup verification successful.`,
+                    `✓ Automation job completed successfully.`
+                );
+            } else {
+                // stage4_vlan.py
+                logs.push(
+                    `2026-06-11 22:30:16 | INFO     | Parsing vlan_config.json network layout...`,
+                    `2026-06-11 22:30:16 | INFO     | Deploying VLAN definitions...`,
+                    `[SW1] Configuring VLAN 10 (MANAGEMENT)`,
+                    `[SW1] Configuring VLAN 20 (USERS)`,
+                    `[SW1] Configuring VLAN 30 (SERVERS)`,
+                    `[SW1] Configuring VLAN 40 (VOICE)`,
+                    `[SW1] Configuring VLAN 99 (NATIVE)`,
+                    `[SW1] Assigning interface access/trunk modes...`,
+                    `[SW1] GigabitEthernet0/1 -> access vlan 20`,
+                    `[SW1] GigabitEthernet0/2 -> access vlan 30`,
+                    `[SW1] GigabitEthernet0/3 -> access vlan 40`,
+                    `[SW1] GigabitEthernet0/4 -> access vlan 10`,
+                    `[SW1] GigabitEthernet0/5 -> trunk allowed 10,20,30,40,99 native 99`,
+                    `2026-06-11 22:30:18 | SUCCESS  | VLAN provisioning deployed and verified successfully!`,
+                    `✓ Automation job completed successfully.`
+                );
+            }
+
+            let logIndex = 0;
+            tbody.innerHTML = "";
+            
+            // Show running status in sidebar
+            const dot = document.getElementById('system-status-dot');
+            const txt = document.getElementById('system-status-txt');
+            const sub = document.getElementById('system-status-sub');
+            dot.className = 'status-dot running';
+            txt.innerText = 'Simulating Automation';
+            sub.innerText = `Running ${scriptName}...`;
+
+            function printNextLine() {
+                if (logIndex < logs.length) {
+                    const lineText = logs[logIndex];
+                    const div = document.createElement("div");
+                    div.className = "terminal-line";
+                    
+                    if (lineText.includes("✓") || lineText.toLowerCase().includes("success")) {
+                        div.classList.add("success");
+                    } else if (lineText.includes("✗") || lineText.toLowerCase().includes("fail") || lineText.toLowerCase().includes("error") || lineText.toLowerCase().includes("critical")) {
+                        div.classList.add("error");
+                    } else if (lineText.includes("⚠") || lineText.toLowerCase().includes("warn")) {
+                        div.classList.add("warn");
+                    } else if (lineText.startsWith("+ ")) {
+                        div.classList.add("cmd");
+                    }
+                    
+                    div.innerText = lineText;
+                    tbody.appendChild(div);
+                    tbody.scrollTop = tbody.scrollHeight;
+                    logIndex++;
+                    
+                    setTimeout(printNextLine, 150 + Math.random() * 250);
+                } else {
+                    headerTitle.innerText = `FINISHED: ${scriptName.toUpperCase()}`;
+                    dot.className = 'status-dot';
+                    txt.innerText = 'System Idle';
+                    sub.innerText = 'Ready to execute jobs';
+                }
+            }
+            
+            printNextLine();
+        }
+
+
+        // On document load initialize page
+        document.addEventListener("DOMContentLoaded", () => {
+            // Initialize Lucide icons
+            lucide.createIcons();
+            
+            // Set up initial data fetch
+            loadDashboardData();
+
+            // Set up polling for system status dot
+            setInterval(checkServerHealth, 10000);
+        });
+
+        // Navigation Tabs Switcher
+        function switchTab(tabId) {
+            // Terminate any SSE streams if leaving console, except if we want it background?
+            // Actually let's keep SSE stream running in background, but show running state on Sidebar Footer
+
+            // Toggle sections display
+            const sections = document.querySelectorAll(".tab-section");
+            sections.forEach(sec => sec.style.display = "none");
+            
+            const activeSec = document.getElementById(`tab-${tabId}`);
+            if (activeSec) {
+                activeSec.style.display = "block";
+            }
+
+            // Update Nav item classes
+            const navItems = document.querySelectorAll(".nav-item");
+            navItems.forEach(item => item.classList.remove("active"));
+            
+            // Find Nav link calling this tab
+            event.currentTarget.classList.add("active");
+            
+            activeSection = tabId;
+
+            // Trigger specific visual setup if needed (like Chart drawing)
+            if (tabId === 'metrics') {
+                setTimeout(resizeCharts, 50);
+            }
+        }
+
+        // Check overall server health and status
+        // Check overall server health and status
+        function checkServerHealth() {
+            if (isOfflineMode) {
+                const dot = document.getElementById('system-status-dot');
+                const txt = document.getElementById('system-status-txt');
+                const sub = document.getElementById('system-status-sub');
+                
+                if (activeEventSource) {
+                    dot.className = 'status-dot running';
+                    txt.innerText = 'Simulating Automation';
+                    sub.innerText = 'Running background job...';
+                } else {
+                    dot.className = 'status-dot';
+                    dot.style.backgroundColor = 'var(--primary)';
+                    dot.style.boxShadow = '0 0 8px var(--primary-glow)';
+                    txt.innerText = 'Demo Mode Active';
+                    sub.innerText = 'Serving interactive local data';
+                }
+                return;
+            }
+
+            fetch('/api/summary')
+                .then(r => r.json())
+                .then(data => {
+                    const dot = document.getElementById('system-status-dot');
+                    const txt = document.getElementById('system-status-txt');
+                    const sub = document.getElementById('system-status-sub');
+                    
+                    if (activeEventSource) {
+                        dot.className = 'status-dot running';
+                        txt.innerText = 'Automation Job Running';
+                        sub.innerText = 'Streaming logs to console';
+                    } else {
+                        dot.className = 'status-dot';
+                        txt.innerText = 'System Idle';
+                        sub.innerText = 'Ready to execute jobs';
+                    }
+                })
+                .catch(err => {
+                    isOfflineMode = true;
+                    checkServerHealth(); // Recurse with offline mode flag active
+                });
+        }
+
+        // Helper to update dashboard UI with aggregated statistics data
+        function updateDashboardUI(data) {
+            // Update KPI cards
+            document.getElementById('kpi-total-devices').innerText = data.inventory_count || 0;
+            document.getElementById('kpi-healthy-devices').innerText = data.healthy_count || 0;
+            document.getElementById('kpi-degraded-devices').innerText = data.degraded_count || 0;
+            
+            const runningPercent = data.inventory_count > 0 ? Math.round((data.healthy_count / data.inventory_count) * 100) : 0;
+            document.getElementById('kpi-healthy-pct').innerText = runningPercent + "%";
+            
+            const degradedText = document.getElementById('kpi-degraded-txt');
+            const degradedDelta = document.getElementById('kpi-degraded-delta');
+            if (data.degraded_count > 0) {
+                degradedText.innerText = `${data.degraded_count} Action Reqd`;
+                degradedDelta.className = "kpi-delta bad";
+            } else {
+                degradedText.innerText = "All Healthy";
+                degradedDelta.className = "kpi-delta good";
+            }
+
+            // Format Timestamp
+            const runTs = data.last_monitored;
+            if (runTs) {
+                try {
+                    const date = new Date(runTs);
+                    document.getElementById('kpi-last-monitored').innerText = date.toLocaleString();
+                } catch(e) {
+                    document.getElementById('kpi-last-monitored').innerText = runTs;
+                }
+            } else {
+                document.getElementById('kpi-last-monitored').innerText = "Unknown";
+            }
+
+            // Render Device status table
+            renderDeviceMatrix(data.devices || []);
+
+            // Render Telemetry charts
+            renderTelemetryCharts(data.devices || []);
+
+            // Render Alerts tab items
+            renderAlertsTab(data.devices || [], data.last_monitored);
+
+            // Render Backup tab details
+            loadBackupReportDetails(data.backup_report);
+
+            // Render VLAN items
+            loadVlanDetails(data.vlan_report, data.vlan_config);
+        }
+
+        // Fetch dashboard statistics & devices
+        function loadDashboardData() {
+            const tbody = document.getElementById("device-matrix-tbody");
+            
+            if (isOfflineMode) {
+                const mockSummary = getMockSummaryData();
+                updateDashboardUI(mockSummary);
+                
+                const mockHistory = getMockHistoricalTrends();
+                monitoringHistory = mockHistory;
+                renderTrendCharts(mockHistory);
+                
+                const mockBackups = getMockBackupsList();
+                backupFiles = mockBackups;
+                renderBackupList(mockBackups);
+                return;
+            }
+
+            fetch('/api/summary')
+                .then(res => {
+                    if (!res.ok) throw new Error("Server response error");
+                    return res.json();
+                })
+                .then(data => {
+                    updateDashboardUI(data);
+                })
+                .catch(err => {
+                    console.warn("Failed to load backend telemetry data, loading mock fallback data instead.", err);
+                    isOfflineMode = true;
+                    checkServerHealth();
+                    loadDashboardData(); // Recall to trigger offline mode flow
+                });
+
+            if (!isOfflineMode) {
+                // Load historical monitoring reports for charts
+                fetch('/api/monitoring/reports')
+                    .then(r => r.json())
+                    .then(history => {
+                        monitoringHistory = history;
+                        renderTrendCharts(history);
+                    })
+                    .catch(() => {});
+
+                // Load backup file list
+                fetch('/api/backups/list')
+                    .then(r => r.json())
+                    .then(files => {
+                        backupFiles = files;
+                        renderBackupList(files);
+                    })
+                    .catch(() => {});
+            }
+        }
+
+        // Render dashboard device matrix table rows
+        function renderDeviceMatrix(devices) {
+            const tbody = document.getElementById("device-matrix-tbody");
+            tbody.innerHTML = "";
+            
+            if (devices.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 40px 0;">No device data available. Run a health monitoring job first.</td></tr>`;
+                return;
+            }
+
+            devices.forEach(d => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td style="font-weight: 700; color: var(--primary);">${escapeHtml(d.id)}</td>
+                    <td style="font-family: var(--font-mono);">${escapeHtml(d.host)}</td>
+                    <td>${escapeHtml(d.site)}</td>
+                    <td><span class="badge badge-secondary">${escapeHtml(d.role)}</span></td>
+                    <td><span class="badge ${d.reachable ? 'badge-success' : 'badge-danger'}">${d.reachable ? 'ONLINE' : 'OFFLINE'}</span></td>
+                    <td><span class="badge ${d.ssh_success ? 'badge-success' : 'badge-danger'}">${d.ssh_success ? 'CONNECTED' : 'FAILED'}</span></td>
+                    <td><span class="badge ${d.is_healthy ? 'badge-success' : 'badge-danger'}">${d.is_healthy ? 'HEALTHY' : 'DEGRADED'}</span></td>
+                    <td style="font-size: 0.85rem; color: var(--text-muted);">${escapeHtml(d.uptime || 'Unknown')}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Helper filter function for search field
+        function filterDeviceTable() {
+            const query = document.getElementById("device-search").value.toLowerCase();
+            const rows = document.querySelectorAll("#device-matrix-tbody tr");
+            
+            rows.forEach(row => {
+                if (row.cells.length < 2) return; // Skip "No device" lines
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(query) ? "" : "none";
+            });
+        }
+
+        // Renders alerts tab cards
+        function renderAlertsTab(devices, runTs) {
+            const container = document.getElementById("alerts-cards-container");
+            const banner = document.getElementById("alerts-banner");
+            const navBadge = document.getElementById("nav-alerts-badge");
+            
+            container.innerHTML = "";
+            
+            const degraded = devices.filter(d => !d.is_healthy);
+            
+            if (degraded.length === 0) {
+                banner.className = "alerts-count-banner";
+                banner.style.borderLeftColor = "var(--success)";
+                banner.style.background = "linear-gradient(to right, rgba(16, 185, 129, 0.15), transparent)";
+                banner.innerHTML = `<span style="color:var(--success); font-weight:700;">✓ Zero Active Alerts.</span> All devices are operating within normal parameters.`;
+                navBadge.style.display = "none";
+                return;
+            }
+
+            banner.className = "alerts-count-banner";
+            banner.style.borderLeftColor = "var(--danger)";
+            banner.style.background = "linear-gradient(to right, rgba(239, 68, 68, 0.15), transparent)";
+            banner.innerHTML = `<span style="color:var(--danger); font-weight:700;">⚠ Action Required.</span> Found ${degraded.length} device incident(s) requiring attention.`;
+            
+            navBadge.style.display = "inline-flex";
+            navBadge.innerText = degraded.length;
+
+            degraded.forEach(d => {
+                const card = document.createElement("div");
+                const alertsList = d.alerts || [];
+                const isUnreachable = !d.reachable;
+                const isSshFailed = !d.ssh_success;
+                const isCritical = isUnreachable || isSshFailed || alertsList.some(a => a.severity === 'CRITICAL');
+                
+                card.className = `alert-card ${isCritical ? 'critical' : 'warning'}`;
+                
+                let detailsHtml = "";
+                if (isUnreachable) {
+                    detailsHtml += `
+                        <div class="alert-action-box">
+                            <h5>Critical Action Required</h5>
+                            <div class="alert-action-desc">
+                                <strong>Device is completely unreachable via ICMP ping.</strong><br>
+                                • Verify physical cabling and routing paths to the device.<br>
+                                • Verify target host IP is configured correctly inside devices.json.<br>
+                                • Check that the intermediate router and firewalls permit ICMP traffic.
+                            </div>
+                        </div>`;
+                } else if (isSshFailed) {
+                    const errType = d.error_type || "UNKNOWN";
+                    let actionText = "";
+                    if (errType === 'AUTH') {
+                        actionText = "<strong>SSH Authentication Rejected by Device.</strong> Verify the password and secret credentials matches devices.json.";
+                    } else if (errType === 'TIMEOUT') {
+                        actionText = "<strong>SSH Connection Timed Out.</strong> The target SSH socket is dropping connection requests. Check ACL limits or device load.";
+                    } else {
+                        actionText = `<strong>SSH connection failed.</strong> Error details: ${escapeHtml(d.error || 'Connection error')}`;
+                    }
+
+                    detailsHtml += `
+                        <div class="alert-action-box">
+                            <h5>Critical Action Required</h5>
+                            <div class="alert-action-desc">
+                                ${actionText}<br><br>
+                                • Check command <code>line vty 0 4</code> transport settings.<br>
+                                • Verify RSA cryptographic key exists on Cisco daemon.
+                            </div>
+                        </div>`;
+                } else {
+                    // Alert due to warning values CPU / Mem
+                    let alertLines = alertsList.map(a => `• <strong>${escapeHtml(a.severity)}:</strong> ${escapeHtml(a.message)}`).join("<br>");
+                    detailsHtml += `
+                        <div class="alert-action-box warning-state">
+                            <h5>Performance Warning</h5>
+                            <div class="alert-action-desc">
+                                ${alertLines}<br><br>
+                                • Check for high CPU-intensive loops or heavy network traffic routing.<br>
+                                • Verify running memory allocations or process tables on target console.
+                            </div>
+                        </div>`;
+                }
+
+                card.innerHTML = `
+                    <div class="alert-card-header" onclick="this.parentElement.classList.toggle('open')">
+                        <div class="alert-title-block">
+                            <i data-lucide="alert-triangle" style="color: ${isCritical ? 'var(--danger)' : 'var(--warning)'};"></i>
+                            <div>
+                                <h4>⚠️ ${escapeHtml(d.id)} (${escapeHtml(d.host)})</h4>
+                                <div class="alert-subtitle">${escapeHtml(d.site)} — Role: ${escapeHtml(d.role)}</div>
+                            </div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:16px;">
+                            <span class="badge ${isCritical ? 'badge-danger' : 'badge-warning'}">${isCritical ? 'CRITICAL' : 'WARNING'}</span>
+                            <i data-lucide="chevron-down" class="alert-chevron"></i>
+                        </div>
+                    </div>
+                    <div class="alert-card-body">
+                        <div class="alert-details-grid">
+                            ${detailsHtml}
+                            <div class="alert-context-box">
+                                <h5>Device Context</h5>
+                                <div class="alert-context-item">
+                                    <span class="alert-context-lbl">Uptime</span>
+                                    <span class="alert-context-val">${escapeHtml(d.uptime || 'Unknown')}</span>
+                                </div>
+                                <div class="alert-context-item">
+                                    <span class="alert-context-lbl">CPU Usage</span>
+                                    <span class="alert-context-val">${d.cpu_percent ? d.cpu_percent.toFixed(1) + '%' : 'N/A'}</span>
+                                </div>
+                                <div class="alert-context-item">
+                                    <span class="alert-context-lbl">Memory Usage</span>
+                                    <span class="alert-context-val">${d.mem_percent ? d.mem_percent.toFixed(1) + '%' : 'N/A'}</span>
+                                </div>
+                                <div class="alert-context-item">
+                                    <span class="alert-context-lbl">Retries Used</span>
+                                    <span class="alert-context-val">${d.retries_used || 0}</span>
+                                </div>
+                                <div class="alert-context-item" style="border-bottom:none;">
+                                    <span class="alert-context-lbl">Report Timestamp</span>
+                                    <span class="alert-context-val" style="font-size:0.75rem; font-family:var(--font-mono);">${runTs ? runTs.substring(0, 19) : 'N/A'}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            
+            lucide.createIcons({
+                attrs: {
+                    class: ["alert-chevron"]
+                }
+            });
+        }
+
+        // Telemetry Live Chart Rendering (Chart.js)
+        function renderTelemetryCharts(devices) {
+            const activeDevices = devices.filter(d => d.reachable);
+            
+            const labels = activeDevices.map(d => d.id);
+            const cpuData = activeDevices.map(d => d.cpu_percent || 0);
+            const memData = activeDevices.map(d => d.mem_percent || 0);
+            
+            const createBarChart = (canvasId, title, data, color) => {
+                if (charts[canvasId]) {
+                    charts[canvasId].destroy();
+                }
+
+                const ctx = document.getElementById(canvasId).getContext('2d');
+                charts[canvasId] = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: title,
+                            data: data,
+                            backgroundColor: color,
+                            borderWidth: 0,
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: {
+                                min: 0,
+                                max: 100,
+                                grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                                ticks: { color: '#9ca3af' }
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: '#9ca3af', font: { weight: 'bold' } }
+                            }
+                        }
+                    },
+                    plugins: [{
+                        id: 'limitLine',
+                        afterDraw: (chart) => {
+                            const {ctx, chartArea: {top, bottom, left, right}, scales: {y}} = chart;
+                            const yVal = y.getPixelForValue(80);
+                            
+                            ctx.save();
+                            ctx.beginPath();
+                            ctx.lineWidth = 2;
+                            ctx.strokeStyle = '#ef4444';
+                            ctx.setLineDash([6, 6]);
+                            ctx.moveTo(left, yVal);
+                            ctx.lineTo(right, yVal);
+                            ctx.stroke();
+                            
+                            ctx.fillStyle = '#ef4444';
+                            ctx.font = 'bold 10px sans-serif';
+                            ctx.fillText('80% ALERT THRESHOLD', left + 10, yVal - 5);
+                            ctx.restore();
+                        }
+                    }]
+                });
+            };
+
+            createBarChart('chart-cpu', 'CPU Utilization %', cpuData, 'rgba(6, 182, 212, 0.7)');
+            createBarChart('chart-memory', 'Memory Utilization %', memData, 'rgba(168, 85, 247, 0.7)');
+        }
+
+        // Render historical Chart trend lines
+        function renderTrendCharts(history) {
+            if (history.length < 2) return;
+
+            // Gather all timestamps
+            const timestamps = history.map(h => {
+                const ts = h.run_timestamp || "";
+                return ts ? ts.substring(11, 19) : ""; // Just HH:MM:SS
+            });
+
+            // Gather all device IDs
+            const deviceIds = [];
+            history.forEach(h => {
+                (h.devices || []).forEach(d => {
+                    if (d.reachable && !deviceIds.includes(d.id)) {
+                        deviceIds.push(d.id);
+                    }
+                });
+            });
+
+            const colors = [
+                '#06b6d4', // cyan
+                '#10b981', // emerald
+                '#a855f7', // purple
+                '#f59e0b', // amber
+                '#ec4899', // pink
+                '#3b82f6'  // blue
+            ];
+
+            const createLineChart = (canvasId, metricKey, title) => {
+                if (charts[canvasId]) {
+                    charts[canvasId].destroy();
+                }
+
+                // Prepare datasets
+                const datasets = deviceIds.map((devId, idx) => {
+                    const dataPoints = history.map(h => {
+                        const dev = (h.devices || []).find(d => d.id === devId);
+                        return dev && dev.reachable ? dev[metricKey] : null;
+                    });
+
+                    return {
+                        label: devId,
+                        data: dataPoints,
+                        borderColor: colors[idx % colors.length],
+                        backgroundColor: 'transparent',
+                        tension: 0.3,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        borderWidth: 2
+                    };
+                });
+
+                const ctx = document.getElementById(canvasId).getContext('2d');
+                charts[canvasId] = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: timestamps,
+                        datasets: datasets
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                labels: { color: '#9ca3af' }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                min: 0,
+                                max: 100,
+                                grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                                ticks: { color: '#9ca3af' }
+                            },
+                            x: {
+                                grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                                ticks: { color: '#9ca3af' }
+                            }
+                        }
+                    }
+                });
+            };
+
+            createLineChart('chart-trend-cpu', 'cpu_percent', 'CPU Trend Line');
+            createLineChart('chart-trend-memory', 'mem_percent', 'Memory Trend Line');
+        }
+
+        // Toggle trend charts visibility
+        function switchTrendChart(chartType) {
+            const tabs = document.querySelectorAll(".trend-tab");
+            tabs.forEach(t => t.classList.remove("active"));
+            
+            event.currentTarget.classList.add("active");
+
+            const contents = document.querySelectorAll(".trend-content");
+            contents.forEach(c => c.classList.remove("active"));
+
+            if (chartType === 'cpu') {
+                document.getElementById("trend-cpu-box").classList.add("active");
+            } else {
+                document.getElementById("trend-memory-box").classList.add("active");
+            }
+            
+            // Force redraw of graphs on resize
+            setTimeout(resizeCharts, 50);
+        }
+
+        // Redraw Chart helper to prevent overflow
+        function resizeCharts() {
+            Object.keys(charts).forEach(key => {
+                if (charts[key]) charts[key].resize();
+            });
+        }
+
+        // Backups tab data loader
+        function loadBackupReportDetails(report) {
+            if (!report) return;
+
+            document.getElementById('kpi-backup-total').innerText = report.total_devices || 0;
+            document.getElementById('kpi-backup-success').innerText = report.succeeded || 0;
+            document.getElementById('kpi-backup-failed').innerText = report.failed || 0;
+            document.getElementById('kpi-backup-duration').innerText = (report.wall_clock_sec || 0).toFixed(2) + "s";
+
+            // Render execution logs table
+            const tbody = document.getElementById("backup-logs-tbody");
+            tbody.innerHTML = "";
+
+            const devices = report.devices || [];
+            if (devices.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No execution logs found.</td></tr>`;
+                return;
+            }
+
+            devices.forEach(d => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td style="font-weight: 700;">${escapeHtml(d.id)}</td>
+                    <td><span class="badge ${d.success ? 'badge-success' : 'badge-danger'}">${d.success ? 'SUCCESS' : 'FAILED'}</span></td>
+                    <td style="font-family:var(--font-mono); font-size:0.8rem;">${d.backup_size_kb ? d.backup_size_kb.toFixed(2) + ' KB' : '0.0 KB'}</td>
+                    <td><span class="badge ${d.config_changed ? 'badge-warning' : 'badge-secondary'}">${d.config_changed ? 'CHANGED' : 'DRIFT FREE'}</span></td>
+                    <td style="font-family:var(--font-mono); font-size:0.75rem; color:var(--text-muted);">${escapeHtml(d.checksum || 'N/A')}</td>
+                    <td style="font-size:0.8rem; color:${d.error ? 'var(--danger)' : 'var(--text-muted)'}; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(d.error || '')}">${escapeHtml(d.error || 'None')}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Render backups file repository list
+        function renderBackupList(files) {
+            const listContainer = document.getElementById("backup-files-list");
+            const filterDropdown = document.getElementById("backup-device-filter");
+            
+            // Populate select device filter options
+            const devices = [...new Set(files.map(f => f.Device))];
+            
+            // Keep default "All" option
+            filterDropdown.innerHTML = '<option value="All">All Devices</option>';
+            devices.forEach(d => {
+                filterDropdown.innerHTML += `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`;
+            });
+
+            displayFilteredBackups(files);
+        }
+
+        // Displays backups in side panel
+        function displayFilteredBackups(files) {
+            const listContainer = document.getElementById("backup-files-list");
+            
+            // Clear items except the title
+            listContainer.innerHTML = '<div class="backup-list-title">Backup Snapshots</div>';
+            
+            if (files.length === 0) {
+                listContainer.innerHTML += `<div style="text-align:center; padding: 20px; font-size:0.8rem; color:var(--text-muted);">No backup files found.</div>`;
+                return;
+            }
+
+            files.forEach(f => {
+                const item = document.createElement("div");
+                item.className = "backup-list-item";
+                item.onclick = () => selectBackupFile(item, f.Device, f.Filename);
+                item.innerHTML = `
+                    <div class="backup-item-title">
+                        <span>${escapeHtml(f.Device)}</span>
+                        <span style="font-size:0.7rem; color:var(--primary); font-family:var(--font-mono);">${f["Size (Bytes)"]} B</span>
+                    </div>
+                    <div class="backup-item-date">${escapeHtml(f.Modified)}</div>
+                `;
+                listContainer.appendChild(item);
+            });
+        }
+
+        // Filters backup file list based on selection
+        function filterBackupFiles() {
+            const device = document.getElementById("backup-device-filter").value;
+            const filtered = device === 'All' ? backupFiles : backupFiles.filter(f => f.Device === device);
+            displayFilteredBackups(filtered);
+        }
+
+        // Loads a backup file content dynamically
+        function selectBackupFile(element, device, filename) {
+            // Remove active classes
+            const items = document.querySelectorAll(".backup-list-item");
+            items.forEach(i => i.classList.remove("active"));
+            element.classList.add("active");
+
+            // Update viewer header
+            document.getElementById("backup-viewer-filename").innerText = `${device}/${filename}`;
+            const body = document.getElementById("backup-viewer-body");
+            body.innerHTML = `
+                <div style="height:100%; display:flex; align-items:center; justify-content:center;">
+                    <i data-lucide="loader-2" style="animation:spin 1.5s linear infinite;"></i>
+                </div>`;
+            lucide.createIcons();
+
+            if (isOfflineMode) {
+                setTimeout(() => {
+                    const data = getMockBackupContent(device);
+                    body.style.whiteSpace = "pre";
+                    body.style.display = "block";
+                    body.innerText = data.content;
+                    document.getElementById("copy-config-btn").style.display = "inline-flex";
+                }, 200);
+                return;
+            }
+
+            // Fetch contents
+            fetch(`/api/backups/content?device=${encodeURIComponent(device)}&filename=${encodeURIComponent(filename)}`)
+                .then(r => {
+                    if (!r.ok) throw new Error("File read error");
+                    return r.json();
+                })
+                .then(data => {
+                    body.style.whiteSpace = "pre";
+                    body.style.display = "block";
+                    body.innerText = data.content;
+                    document.getElementById("copy-config-btn").style.display = "inline-flex";
+                })
+                .catch(err => {
+                    body.innerHTML = `
+                        <div class="no-backup-selected" style="color:var(--danger);">
+                            <i data-lucide="alert-circle" style="width:36px; height:36px;"></i>
+                            <span>Failed to read backup configuration content from backend folder.</span>
+                        </div>`;
+                    lucide.createIcons();
+                });
+        }
+
+        // Copy button helper for config contents
+        function copyConfigContent() {
+            const text = document.getElementById("backup-viewer-body").innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.getElementById("copy-config-btn");
+                btn.innerHTML = `<i data-lucide="check"></i> Copied!`;
+                lucide.createIcons();
+                setTimeout(() => {
+                    btn.innerHTML = `<i data-lucide="copy"></i> Copy Config`;
+                    lucide.createIcons();
+                }, 2000);
+            });
+        }
+
+        // VLAN tab details rendering
+        function loadVlanDetails(report, config) {
+            if (!config) return;
+
+            // Render configured VLAN topology
+            const topologyTbody = document.getElementById("vlan-topology-tbody");
+            topologyTbody.innerHTML = "";
+            const vlans = config.vlans || [];
+            
+            vlans.forEach(v => {
+                topologyTbody.innerHTML += `
+                    <tr>
+                        <td style="font-weight:700; color:var(--primary); font-family:var(--font-mono);">${v.id}</td>
+                        <td style="font-weight:600;">${escapeHtml(v.name)}</td>
+                        <td style="color:var(--text-muted); font-size:0.85rem;">${escapeHtml(v.description)}</td>
+                    </tr>
+                `;
+            });
+
+            // Render Switch Port assignments
+            const portsTbody = document.getElementById("switch-ports-tbody");
+            portsTbody.innerHTML = "";
+            const switches = config.switches || [];
+            
+            // Build switches drop-down options
+            const swSelect = document.getElementById("vlan-switch-filter");
+            swSelect.innerHTML = '<option value="All">All Switches</option>';
+            switches.forEach(sw => {
+                swSelect.innerHTML += `<option value="${escapeHtml(sw.device_id)}">${escapeHtml(sw.device_id)}</option>`;
+            });
+
+            const portDataList = [];
+            switches.forEach(sw => {
+                const devId = sw.device_id;
+                (sw.ports || []).forEach(p => {
+                    const mode = p.mode || "";
+                    let vlanStr = "";
+                    if (mode === 'access') {
+                        vlanStr = String(p.vlan);
+                    } else {
+                        vlanStr = (p.allowed_vlans || []).join(", ");
+                    }
+
+                    portDataList.push({
+                        Switch: devId,
+                        Interface: p.interface,
+                        Mode: mode.toUpperCase(),
+                        VLAN: vlanStr,
+                        NativeVLAN: String(p.native_vlan || ''),
+                        Description: p.description || ''
+                    });
+                });
+            });
+
+            window.switchPortsData = portDataList; // Save globally
+            displayFilteredSwitchPorts(portDataList);
+
+            // Render VLAN deployment results
+            const verifyTbody = document.getElementById("vlan-verification-tbody");
+            const summaryBox = document.getElementById("vlan-verification-summary");
+            
+            verifyTbody.innerHTML = "";
+            
+            if (!report) {
+                verifyTbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No deployment data available. Run Stage 4 to deploy VLAN configurations.</td></tr>`;
+                summaryBox.innerHTML = "";
+                return;
+            }
+
+            // Verification summary stats
+            summaryBox.innerHTML = `
+                <div style="font-size:0.8rem; color:var(--text-muted); background:rgba(255,255,255,0.03); border:1px solid var(--border-glass); border-radius:8px; padding:6px 12px;">Processed: <strong style="color:var(--text-main); font-size:0.95rem;">${report.total_devices || 0}</strong></div>
+                <div style="font-size:0.8rem; color:var(--text-muted); background:rgba(255,255,255,0.03); border:1px solid var(--border-glass); border-radius:8px; padding:6px 12px;">Succeeded: <strong style="color:var(--success); font-size:0.95rem;">${report.succeeded || 0}</strong></div>
+                <div style="font-size:0.8rem; color:var(--text-muted); background:rgba(255,255,255,0.03); border:1px solid var(--border-glass); border-radius:8px; padding:6px 12px;">Failed: <strong style="color:var(--danger); font-size:0.95rem;">${report.failed || 0}</strong></div>
+            `;
+
+            const depDevices = report.devices || [];
+            depDevices.forEach(d => {
+                const tr = document.createElement("tr");
+                const tarV = (d.vlans_targeted || []).join(", ");
+                const verV = (d.vlans_verified || []).join(", ");
+                
+                tr.innerHTML = `
+                    <td style="font-weight:700;">${escapeHtml(d.id)}</td>
+                    <td><span class="badge ${d.success ? 'badge-success' : 'badge-danger'}">${d.success ? 'SUCCESS' : 'FAILED'}</span></td>
+                    <td style="font-family:var(--font-mono); font-size:0.8rem; color:var(--text-muted);">${tarV || 'None'}</td>
+                    <td style="font-family:var(--font-mono); font-size:0.8rem; color:var(--success); font-weight:600;">${verV || 'None'}</td>
+                    <td style="font-weight:700; color:var(--primary);">${d.commands_generated || 0}</td>
+                    <td style="font-size:0.8rem; color:var(--danger);">${escapeHtml(d.error || 'None')}</td>
+                `;
+                verifyTbody.appendChild(tr);
+            });
+        }
+
+        // Display switch port rows
+        function displayFilteredSwitchPorts(ports) {
+            const tbody = document.getElementById("switch-ports-tbody");
+            tbody.innerHTML = "";
+            
+            ports.forEach(p => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td style="font-weight:700;">${escapeHtml(p.Switch)}</td>
+                    <td style="font-weight:600; font-family:var(--font-mono); font-size:0.8rem; color:var(--primary);">${escapeHtml(p.Interface)}</td>
+                    <td><span class="badge ${p.Mode === 'ACCESS' ? 'badge-secondary' : 'badge-warning'}">${escapeHtml(p.Mode)}</span></td>
+                    <td style="font-family:var(--font-mono); font-size:0.85rem; font-weight:600;">${escapeHtml(p.VLAN)}</td>
+                    <td style="font-family:var(--font-mono); font-size:0.85rem;">${escapeHtml(p.NativeVLAN || '—')}</td>
+                    <td style="color:var(--text-muted); font-size:0.85rem;">${escapeHtml(p.Description)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Dynamic switch port filtering
+        function filterSwitchPorts() {
+            const sw = document.getElementById("vlan-switch-filter").value;
+            const data = window.switchPortsData || [];
+            const filtered = sw === 'All' ? data : data.filter(p => p.Switch === sw);
+            displayFilteredSwitchPorts(filtered);
+        }
+
+        // VLAN confirm modal routines
+        function openVlanConfirmModal() {
+            document.getElementById("vlan-confirm-modal").classList.add("open");
+        }
+        function closeVlanConfirmModal() {
+            document.getElementById("vlan-confirm-modal").classList.remove("open");
+        }
+        function confirmVlanDeploy() {
+            closeVlanConfirmModal();
+            executeJob('stage4_vlan.py');
+        }
+
+        // Job triggering and stdout terminal streaming (SSE)
+        function executeJob(scriptName, extraArgs = []) {
+            if (isOfflineMode) {
+                const cpuT = scriptName === 'stage5_monitor.py' ? document.getElementById("slider-cpu").value : "80";
+                const memT = scriptName === 'stage5_monitor.py' ? document.getElementById("slider-mem").value : "80";
+                // Switch view immediately to Console section
+                switchTab('automation');
+                // Set nav menu tab active visually
+                const navItems = document.querySelectorAll(".nav-item");
+                navItems.forEach(item => {
+                    if (item.getAttribute('onclick') && item.getAttribute('onclick').includes('automation')) {
+                        navItems.forEach(ni => ni.classList.remove('active'));
+                        item.classList.add('active');
+                    }
+                });
+                simulateConsoleJob(scriptName, cpuT, memT);
+                return;
+            }
+
+            // Switch view immediately to Console section
+            switchTab('automation');
+            
+            // Set nav menu tab active visually
+            const navItems = document.querySelectorAll(".nav-item");
+            navItems.forEach(item => {
+                if (item.getAttribute('onclick') && item.getAttribute('onclick').includes('automation')) {
+                    navItems.forEach(ni => ni.classList.remove('active'));
+                    item.classList.add('active');
+                }
+            });
+
+            // Set running state in terminal
+            const headerTitle = document.getElementById("terminal-job-title");
+            headerTitle.innerText = `RUNNING: ${scriptName.toUpperCase()}`;
+            
+            const tbody = document.getElementById("terminal-output-body");
+            tbody.innerHTML = `<div class="terminal-line"><span class="terminal-prompt">guest@nams:~$</span> Triggered execution task <strong>${scriptName}</strong>...</div>`;
+            
+            // Setup environmental parameters/overrides
+            let url = `/api/stream-job?script=${encodeURIComponent(scriptName)}`;
+            
+            if (scriptName === 'stage5_monitor.py') {
+                const cpuT = document.getElementById("slider-cpu").value;
+                const memT = document.getElementById("slider-mem").value;
+                url += `&cpu_t=${cpuT}&mem_t=${memT}`;
+            }
+
+            if (extraArgs.length > 0) {
+                url += `&args=${encodeURIComponent(extraArgs.join(" "))}`;
+            }
+
+            // Close old event source if open
+            if (activeEventSource) {
+                activeEventSource.close();
+            }
+
+            // Show running pulse dot in sidebar
+            const dot = document.getElementById('system-status-dot');
+            const txt = document.getElementById('system-status-txt');
+            const sub = document.getElementById('system-status-sub');
+            dot.className = 'status-dot running';
+            txt.innerText = 'Automation Job Running';
+            sub.innerText = `Executing ${scriptName}...`;
+
+            // Start SSE Event Source connection
+            activeEventSource = new EventSource(url);
+            
+            activeEventSource.onmessage = (event) => {
+                const lineText = event.data;
+                
+                // Parse and color line strings
+                const div = document.createElement("div");
+                div.className = "terminal-line";
+                
+                if (lineText.includes("✓") || lineText.toLowerCase().includes("success")) {
+                    div.classList.add("success");
+                } else if (lineText.includes("✗") || lineText.toLowerCase().includes("fail") || lineText.toLowerCase().includes("error") || lineText.toLowerCase().includes("critical")) {
+                    div.classList.add("error");
+                } else if (lineText.includes("⚠") || lineText.toLowerCase().includes("warn")) {
+                    div.classList.add("warn");
+                } else if (lineText.startsWith("+ ") || lineText.startsWith("- ")) {
+                    div.classList.add("cmd");
+                }
+
+                div.innerText = lineText;
+                tbody.appendChild(div);
+                
+                // Auto scroll
+                tbody.scrollTop = tbody.scrollHeight;
+            };
+
+            activeEventSource.onerror = (err) => {
+                console.log("EventSource ended or connection closed by backend server.");
+                activeEventSource.close();
+                activeEventSource = null;
+                
+                headerTitle.innerText = `FINISHED: ${scriptName.toUpperCase()}`;
+                
+                const div = document.createElement("div");
+                div.className = "terminal-line success";
+                div.innerHTML = `<span class="terminal-prompt">guest@nams:~$</span> Process finished executing successfully. Caches cleared.`;
+                tbody.appendChild(div);
+                
+                // Reset sidebar footer
+                checkServerHealth();
+                
+                // Reload dashboard data in background
+                loadDashboardData();
+            };
+        }
+
+        // Terminal utility functions
+        function clearTerminal() {
+            document.getElementById("terminal-output-body").innerHTML = `<div class="terminal-line"><span class="terminal-prompt">guest@nams:~$</span> Console cleared. Ready to execute automation tasks.</div>`;
+        }
+
+        function copyTerminalText() {
+            const textLines = Array.from(document.querySelectorAll("#terminal-output-body .terminal-line")).map(l => l.innerText).join("\n");
+            navigator.clipboard.writeText(textLines).then(() => {
+                alert("Terminal logs copied to clipboard!");
+            });
+        }
+
+        // Escape HTML tags to protect script execution in logs
+        function escapeHtml(text) {
+            if (!text) return "";
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
